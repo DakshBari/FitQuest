@@ -10,9 +10,14 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] })
 const _orbitron = Orbitron({ subsets: ["latin"], variable: "--font-orbitron" })
 
 export const metadata: Metadata = {
-  title: "FitQuest - AI Gamified Fitness Ecosystem",
+  title: "FitQuest — Workouts, Nutrition & Territory Tracking",
   description:
-    "Transform your workouts into an epic adventure. Track form with AI, complete quests, capture territories, and unlock achievements in the most immersive fitness ecosystem ever created.",
+    "Log workouts, track daily calories and macros tailored to your diet, map outdoor runs, and manage recovery sessions in one place.",
+  icons: {
+    icon: [{ url: "/favicon.png", type: "image/png" }],
+    shortcut: "/favicon.png",
+    apple: "/apple-icon.png",
+  },
 }
 
 export default function RootLayout({

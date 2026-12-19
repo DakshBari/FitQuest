@@ -58,10 +58,17 @@ export default function SignupPage() {
 
         <div className="w-full max-w-md relative z-10">
           <div className="text-center mb-8">
-            <Link href="/">
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent font-orbitron">
-                FitQuest
-              </h1>
+            <Link href="/" className="inline-flex items-center justify-center" aria-label="FitQuest Home">
+              <img
+                src="/assets/aistudio/fitquest-logo-light.png"
+                alt="FitQuest"
+                className="h-10 w-auto mx-auto dark:hidden"
+              />
+              <img
+                src="/assets/aistudio/fitquest-logo.png"
+                alt="FitQuest"
+                className="h-10 w-auto mx-auto hidden dark:block"
+              />
             </Link>
             <p className="text-muted-foreground mt-2">Begin Your Journey</p>
           </div>

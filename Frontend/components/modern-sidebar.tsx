@@ -60,22 +60,27 @@ export function ModernSidebar() {
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-white/10">
           {!collapsed && (
-            <Link href="/dashboard" className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 shadow-lg glow-cyan">
-                <Zap className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent font-orbitron">
-                  FitQuest
-                </h1>
-                <p className="text-xs text-muted-foreground">v2.0</p>
-              </div>
+            <Link href="/dashboard" className="flex items-center gap-2" aria-label="FitQuest Dashboard">
+              <img
+                src="/assets/aistudio/fitquest-logo-light.png"
+                alt="FitQuest"
+                className="h-7 w-auto dark:hidden"
+              />
+              <img
+                src="/assets/aistudio/fitquest-logo.png"
+                alt="FitQuest"
+                className="h-7 w-auto hidden dark:block"
+              />
             </Link>
           )}
           {collapsed && (
-            <Link href="/dashboard" className="flex items-center justify-center w-full">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 shadow-lg glow-cyan">
-                <Zap className="h-6 w-6 text-white" />
+            <Link href="/dashboard" className="flex items-center justify-center w-full" aria-label="FitQuest Dashboard">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#090D16] p-1 shadow-lg">
+                <img
+                  src="/assets/aistudio/fitquest-icon.png"
+                  alt="FitQuest"
+                  className="h-full w-full object-contain"
+                />
               </div>
             </Link>
           )}

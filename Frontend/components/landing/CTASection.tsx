@@ -1,80 +1,43 @@
 "use client"
 
 import Link from "next/link"
-import { motion } from "framer-motion"
-import { ArrowRight, Lock, Users, ShieldCheck } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { useAuth } from "@/contexts/AuthContext"
-
-const TRUST_SIGNALS = [
-  { icon: Lock,        label: "No credit card required" },
-  { icon: Users,       label: "Join 50K+ athletes" },
-  { icon: ShieldCheck, label: "Privacy-first" },
-]
 
 export default function CTASection() {
   const { isAuthenticated } = useAuth()
 
   return (
-    <section className="px-6 py-32" style={{ background: "#090D16" }}>
-      <div className="mx-auto max-w-3xl text-center">
-
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.65, ease: [0.25, 0.1, 0.25, 1] }}
-          className="flex flex-col items-center gap-8"
+    <section className="px-6 py-24 bg-[#090D16] border-t border-white/[0.06]">
+      <div className="mx-auto max-w-2xl text-center flex flex-col items-center gap-6">
+        <h2
+          className="font-[family-name:var(--font-landing-display)] text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-white"
+          style={{ textWrap: "balance" }}
         >
-          <div>
-            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white mb-5 leading-tight">
-              Start training smarter
-              <br />
-              <span className="text-indigo-400">today.</span>
-            </h2>
-            <p className="text-lg text-slate-600 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
-              {isAuthenticated
-                ? "Your AI coach is ready. Open the dashboard to continue your personalized training journey."
-                : "Join thousands of athletes using FitQuest's on-device AI to move better, train smarter, and stay injury-free."}
-            </p>
-          </div>
+          Built for consistent training.
+        </h2>
 
-          {/* CTA button */}
-          <motion.div whileHover="hovered" className="inline-block">
-            <Link
-              href={isAuthenticated ? "/dashboard" : "/signup"}
-              className="group inline-flex items-center gap-2.5 rounded-xl bg-indigo-600 dark:bg-indigo-500 px-8 py-4 text-base font-semibold text-white hover:bg-indigo-700 dark:hover:bg-indigo-400 transition-colors duration-200 shadow-lg shadow-indigo-600/25 dark:shadow-indigo-500/20"
-            >
-              {isAuthenticated ? "Open Dashboard" : "Create Free Account"}
-              <motion.span
-                variants={{ hovered: { x: 4 } }}
-                transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-                className="inline-block"
-              >
-                <ArrowRight className="h-5 w-5" />
-              </motion.span>
-            </Link>
-          </motion.div>
+        <p className="text-base text-slate-400 leading-relaxed max-w-lg">
+          {isAuthenticated
+            ? "Open your dashboard to check today's remaining macros, workouts, and mapped routes."
+            : "Create an account to log workouts, track daily nutrition around your diet preferences, and map your routes."}
+        </p>
 
-          {/* Trust signals */}
-          <div className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
-            {TRUST_SIGNALS.map((s, i) => {
-              const Icon = s.icon
-              return (
-                <motion.div
-                  key={s.label}
-                  initial={{ opacity: 0, y: 8 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.08, duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
-                  className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400"
-                >
-                  <Icon className="h-4 w-4 text-slate-400 dark:text-slate-500" />
-                  {s.label}
-                </motion.div>
-              )
-            })}
-          </div>
-        </motion.div>
+        <div className="pt-1">
+          <Link
+            href={isAuthenticated ? "/dashboard" : "/signup"}
+            className="inline-flex items-center gap-2 rounded-lg bg-white px-6 py-3 text-sm font-medium text-slate-950 hover:bg-slate-200 transition-colors duration-150 whitespace-nowrap shrink-0"
+          >
+            {isAuthenticated ? "Open dashboard" : "Create free account"}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-slate-500 pt-1">
+          <span>Free to start</span>
+          <span aria-hidden="true">·</span>
+          <span>No credit card required</span>
+        </div>
       </div>
     </section>
   )

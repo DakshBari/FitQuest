@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Moon, Sun, Bell, Search, Menu, X, Settings, LogOut, User } from "lucide-react"
 import { useTheme } from "next-themes"
@@ -57,6 +58,19 @@ export function Header() {
           >
             {collapsed ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
           </Button>
+
+          <Link href="/dashboard" className="hidden sm:flex items-center shrink-0" aria-label="FitQuest Dashboard">
+            <img
+              src="/assets/aistudio/fitquest-logo-light.png"
+              alt="FitQuest"
+              className="h-6 w-auto dark:hidden"
+            />
+            <img
+              src="/assets/aistudio/fitquest-logo.png"
+              alt="FitQuest"
+              className="h-6 w-auto hidden dark:block"
+            />
+          </Link>
           
           <div className="relative hidden md:block">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
