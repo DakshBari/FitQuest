@@ -1,6 +1,13 @@
 import { GoogleGenAI } from '@google/genai';
 import Meal from '../models/Meal';
 import User from '../models/User';
+import {
+  normalizeFoodPreference,
+  getDietMeta,
+  analyzeMacroBalance,
+  isTextDietCompliant,
+  selectSmartFallbackMeals,
+} from '../utils/nutritionAdvisor';
 
 /**
  * Meal AI Service with Gemini Integration
@@ -99,22 +106,25 @@ class MealAIService {
         .limit(10)
         .select('name calories protein carbs fats date');
 
+      const foodPref = normalizeFoodPreference(user?.profile?.foodPreference);
+      const dietMeta = getDietMeta(foodPref);
       let context = `User Profile:
 - Weight: ${user?.profile?.weight || 'Not specified'}kg
 - Height: ${user?.profile?.height || 'Not specified'}cm
-- Dietary Preferences: ${(user as any)?.preferences?.dietaryRestrictions?.join(', ') || user?.profile?.foodPreference || 'None'}
+- Food Preference: ${dietMeta.label} (${dietMeta.strictRule})
+- Dietary Restrictions: ${(user as any)?.preferences?.dietaryRestrictions?.join(', ') || dietMeta.forbiddenSummary}
 - Allergies: ${(user as any)?.preferences?.allergies?.join(', ') || 'None'}
 
 Recent Meals (Last 10):`;
 
       if (recentMeals.length > 0) {
-        const totalCalories = recentMeals.reduce((sum, meal) => sum + meal.calories, 0);
-        const avgCalories = totalCalories / recentMeals.length;
-        const totalProtein = recentMeals.reduce((sum, meal) => sum + meal.protein, 0);
-        const avgProtein = totalProtein / recentMeals.length;
+        const avgCalories = recentMeals.reduce((sum, meal) => sum + meal.calories, 0) / recentMeals.length;
+        const avgProtein = recentMeals.reduce((sum, meal) => sum + meal.protein, 0) / recentMeals.length;
+        const avgCarbs = recentMeals.reduce((sum, meal) => sum + meal.carbs, 0) / recentMeals.length;
+        const avgFats = recentMeals.reduce((sum, meal) => sum + meal.fats, 0) / recentMeals.length;
 
-        context += `\n- Average daily calories: ${Math.round(avgCalories)}
-- Average daily protein: ${Math.round(avgProtein)}g
+        context += `\n- Average calories per meal: ${Math.round(avgCalories)}
+- Average macros per meal: ${Math.round(avgProtein)}g protein, ${Math.round(avgCarbs)}g carbs, ${Math.round(avgFats)}g fats
 - Recent meals:\n`;
         
         recentMeals.slice(0, 5).forEach((meal, index) => {
@@ -304,21 +314,52 @@ Now analyze: ${request.mealDescription}`;
   }
 
   /**
-   * Get meal suggestions based on user goals
+   * Get meal suggestions based on user goals, remaining macros, and diet preference
    */
   async getMealSuggestions(request: MealSuggestionRequest): Promise<MealSuggestion[]> {
+    const user = await User.findById(request.userId).select('profile goals').lean();
+    const foodPref = normalizeFoodPreference(user?.profile?.foodPreference);
+    const dietMeta = getDietMeta(foodPref);
+
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    const todayMeals = await Meal.find({
+      userId: request.userId,
+      date: { $gte: start, $lte: end },
+    }).lean();
+
+    const totals = {
+      calories: todayMeals.reduce((s, m) => s + (m.calories || 0), 0),
+      protein: todayMeals.reduce((s, m) => s + (m.protein || 0), 0),
+      carbs: todayMeals.reduce((s, m) => s + (m.carbs || 0), 0),
+      fats: todayMeals.reduce((s, m) => s + (m.fats || 0), 0),
+    };
+    const goals = user?.goals || { calories: 2000, protein: 150, carbs: 200, fats: 65 };
+    const balance = analyzeMacroBalance(totals, goals);
+
     if (this.isGeminiAvailable && this.model) {
       try {
         const userContext = await this.getUserNutritionContext(request.userId);
-        
+
         const prompt = `You are a nutrition expert AI. Suggest 3 healthy meal options for ${request.mealType}.
 
 ${userContext}
 
+Remaining Macros Today:
+- Calories: ${balance.calories.remaining} remaining
+- Protein: ${balance.macros.protein.remaining}g remaining (${balance.macros.protein.percentConsumed}% consumed)
+- Carbs: ${balance.macros.carbs.remaining}g remaining (${balance.macros.carbs.percentConsumed}% consumed)
+- Fats: ${balance.macros.fats.remaining}g remaining (${balance.macros.fats.percentConsumed}% consumed)
+- Recommended focus: ${balance.focusLabel} — ${balance.focusDirective}
+
 Requirements:
 - Goal: ${request.goal}
 - Meal Type: ${request.mealType}
-- Target Calories per meal: ${request.calorieTarget || 'Not specified'}
+- Target Calories per meal: ${request.calorieTarget || 'Fit remaining budget'}
+- STRICT DIET RULE: ${dietMeta.strictRule} (NEVER include ${dietMeta.forbiddenSummary})
+- Match the remaining macro gaps rather than defaulting to high-protein meals.
 
 For each meal, provide:
 NAME: [meal name]
@@ -330,21 +371,32 @@ FATS: [grams as number]
 INGREDIENTS: [ingredient1|ingredient2|ingredient3...]
 INSTRUCTIONS: [step1|step2|step3...]
 
-Separate each meal with "---"
-
-Make suggestions practical, delicious, and aligned with the user's goal.`;
+Separate each meal with "---"`;
 
         const result = await this.model.generateContent(prompt);
         const response = result.response.text();
-        
-        return this.parseMealSuggestions(response);
+        const parsed = this.parseMealSuggestions(response).filter((meal) =>
+          isTextDietCompliant(`${meal.name} ${meal.description} ${meal.ingredients.join(' ')}`, foodPref)
+        );
+        if (parsed.length > 0) {
+          return parsed;
+        }
       } catch (error) {
         console.error('Gemini API Error for meal suggestions, using local fallback:', error);
       }
     }
 
     console.warn('Using local fallback meal suggestions for:', request.mealType);
-    return this.getFallbackMealSuggestions(request);
+    return selectSmartFallbackMeals(foodPref, balance, 3).map((m) => ({
+      name: m.name,
+      description: m.description,
+      calories: m.calories,
+      protein: m.protein,
+      carbs: m.carbs,
+      fats: m.fats,
+      ingredients: m.ingredients || [],
+      instructions: m.instructions || [],
+    }));
   }
 
   /**
@@ -441,15 +493,22 @@ Make suggestions practical, delicious, and aligned with the user's goal.`;
    * Get nutritional insights for user's recent meals
    */
   async getNutritionalInsights(userId: string): Promise<string> {
-    const fallbackInsight = `Based on your recent logged meals, your overall calorie and macronutrient intake is progressing well. To maximize your energy levels and muscle recovery, prioritize matching your daily protein goals consistently. Ensure that you have complex carbohydrates such as oats or sweet potatoes before workouts, and continue to stay hydrated throughout the day. Consuming balanced meals with leafy greens and healthy fats will help support optimal body composition and performance.`;
+    const user = await User.findById(userId).select('profile goals').lean();
+    const foodPref = normalizeFoodPreference(user?.profile?.foodPreference);
+    const dietMeta = getDietMeta(foodPref);
+    const fallbackInsight = `Your recommendations are tailored to your ${dietMeta.label} diet and remaining daily carbs, protein, and fats. Balance each meal to fill whichever macro still has the largest gap rather than defaulting to the same macro every time, and keep staying hydrated throughout the day.`;
 
     if (this.isGeminiAvailable && this.model) {
       try {
         const userContext = await this.getUserNutritionContext(userId);
-        
+
         const prompt = `You are a nutrition expert AI. Analyze the user's recent eating patterns and provide insights.
 
 ${userContext}
+
+IMPORTANT:
+- Strictly respect the ${dietMeta.label} diet. Never suggest: ${dietMeta.forbiddenSummary}.
+- Analyze ALL three macros fairly (carbs, protein, fats) instead of always emphasizing protein.
 
 Provide a comprehensive nutritional analysis covering:
 1. Overall calorie intake patterns

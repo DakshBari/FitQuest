@@ -3,6 +3,16 @@ import Meal from '../models/Meal';
 import Hydration from '../models/Hydration';
 import User from '../models/User';
 import { AuthRequest } from '../middleware/auth';
+import {
+  normalizeFoodPreference,
+  getDietMeta,
+  analyzeMacroBalance,
+  isTextDietCompliant,
+  selectSmartFallbackMeals,
+  buildMacroAwareFallbackSuggestions,
+  type FoodPreference,
+  type MacroBalanceAnalysis,
+} from '../utils/nutritionAdvisor';
 
 // Helper to get start and end of a specific day
 const getDayRange = (date: Date) => {
@@ -434,44 +444,66 @@ export const getDailyEntries = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// Helper to build fallback suggestions
-function buildFallbackSuggestions(type: string, user: any, totals: any, goals: any): any {
-  if (type === 'today') {
-    const remaining = goals.calories - (totals.calories || 0);
-    return {
-      summary: `Today you've consumed ${totals.calories || 0} of your ${goals.calories} calorie goal. ${remaining > 0 ? `You have ${remaining} calories remaining.` : 'You have reached your calorie goal for today!'} Keep tracking to stay on top of your nutrition.`,
-      recommendations: [
-        `Aim for ${Math.max(0, goals.protein - (totals.protein || 0))}g more protein today from sources like chicken, eggs, or legumes.`,
-        'Drink plenty of water throughout the day — at least 8 glasses.',
-        `You still need ${Math.max(0, goals.carbs - (totals.carbs || 0))}g of carbs — consider oats, rice, or sweet potato.`,
-        'Try to space meals 3-4 hours apart to keep energy levels stable.'
-      ],
-      mealSuggestions: []
-    };
-  } else if (type === 'weekly') {
-    return {
-      summary: 'Your weekly nutrition data has been recorded. Consistency is key — aim to log meals daily and focus on hitting your protein and calorie targets most days.',
-      recommendations: [
-        'Try to log at least 3 meals per day for accurate tracking.',
-        'Focus on reaching your daily protein target consistently.',
-        'Include a variety of vegetables and whole foods each day.',
-        'Prep meals in advance to make healthy choices easier during busy days.'
-      ],
-      mealSuggestions: []
-    };
-  } else {
-    return {
-      summary: 'Your overall nutrition journey is being tracked. Use your logged meals as a foundation to build healthier habits. Consistency over time leads to lasting results.',
-      recommendations: [
-        'Build a habit of logging every meal — even small snacks matter.',
-        'Prioritize whole foods: lean proteins, complex carbs, and healthy fats.',
-        'Review your weekly averages and adjust your goals as you progress.',
-        'Stay hydrated and ensure adequate sleep to support your fitness goals.',
-        'Consider consulting a nutritionist to fine-tune your macro targets.'
-      ],
-      mealSuggestions: []
-    };
+function enforceMealComplianceAndBalance(
+  aiMeals: any[],
+  foodPref: FoodPreference,
+  balance: MacroBalanceAnalysis
+) {
+  const { protein, carbs, fats } = balance.macros;
+  const hasNeeded = balance.neededMacros.length > 0;
+
+  const filtered = (aiMeals || []).filter((meal) => {
+    if (!meal?.name) return false;
+    const text = `${meal.name} ${meal.description || ''}`;
+    if (!isTextDietCompliant(text, foodPref)) return false;
+
+    if (hasNeeded) {
+      if (protein.status === 'full' && meal.protein > Math.max(18, protein.remaining + 8)) {
+        return false;
+      }
+      if (carbs.status === 'full' && meal.carbs > Math.max(22, carbs.remaining + 10)) {
+        return false;
+      }
+      if (fats.status === 'full' && meal.fats > Math.max(14, fats.remaining + 6)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  if (filtered.length >= 2) {
+    return filtered.slice(0, 3);
   }
+
+  // Top up with curated diet-compliant, macro-matched fallback meals (no duplicates)
+  const fallbackMeals = selectSmartFallbackMeals(foodPref, balance, 3);
+  const seen = new Set(filtered.map((m) => m.name.toLowerCase()));
+  const combined = [...filtered];
+  for (const fb of fallbackMeals) {
+    if (!seen.has(fb.name.toLowerCase())) {
+      combined.push(fb);
+      seen.add(fb.name.toLowerCase());
+    }
+    if (combined.length >= 3) break;
+  }
+  return combined;
+}
+
+function buildMacroPromptSection(balance: MacroBalanceAnalysis): string {
+  const { protein, carbs, fats } = balance.macros;
+  const statusTag = (status: string) =>
+    status === 'full' ? 'NEAR-FULL / LIMIT' : status === 'low-needed' ? 'MODERATE ROOM' : 'LOW / PRIORITY';
+
+  return `Today's Intake & Remaining Macro Analysis:
+- Calories: ${balance.calories.eaten}/${balance.calories.target} kcal (${balance.calories.remaining} kcal remaining, ${balance.calories.percentConsumed}%)
+- Protein: ${protein.eaten}g/${protein.target}g (${protein.remaining}g remaining, ${protein.percentConsumed}% done) -> [${statusTag(protein.status)}]
+- Carbs: ${carbs.eaten}g/${carbs.target}g (${carbs.remaining}g remaining, ${carbs.percentConsumed}% done) -> [${statusTag(carbs.status)}]
+- Fats: ${fats.eaten}g/${fats.target}g (${fats.remaining}g remaining, ${fats.percentConsumed}% done) -> [${statusTag(fats.status)}]
+
+Remaining Macro Calorie Split Target: ~${balance.targetRatios.proteinPct}% Protein / ~${balance.targetRatios.carbsPct}% Carbs / ~${balance.targetRatios.fatsPct}% Fats
+
+Recommended Meal Strategy: ${balance.focusLabel}
+DIRECTIVE: ${balance.focusDirective}`;
 }
 
 // @desc    Get AI-powered nutrition suggestions
@@ -479,138 +511,156 @@ export const getAISuggestions = async (req: AuthRequest, res: Response) => {
   try {
     const { type } = req.query; // 'today', 'weekly', or 'overall'
     const { mealAIService } = await import('../services/mealAIService');
-    
+
     const user = req.user;
     if (!user) {
       return res.status(404).json({ status: 'error', message: 'User not found' });
     }
 
+    const foodPref = normalizeFoodPreference(user.profile?.foodPreference);
+    const dietMeta = getDietMeta(foodPref);
+    const goals = user.goals || { calories: 2000, protein: 150, carbs: 200, fats: 65 };
+
     let suggestions: any = {};
 
     if (type === 'today') {
-      // Get today's meals and stats
       const today = new Date();
       const { start, end } = getDayRange(today);
-      
+
       const meals = await Meal.find({
         userId: req.user._id,
         date: { $gte: start, $lte: end }
-      });
+      }).lean();
 
-      const totalCalories = meals.reduce((sum, m) => sum + m.calories, 0);
-      const totalProtein = meals.reduce((sum, m) => sum + m.protein, 0);
-      const totalCarbs = meals.reduce((sum, m) => sum + m.carbs, 0);
-      const totalFats = meals.reduce((sum, m) => sum + m.fats, 0);
+      const totals = {
+        calories: meals.reduce((sum, m) => sum + (m.calories || 0), 0),
+        protein: meals.reduce((sum, m) => sum + (m.protein || 0), 0),
+        carbs: meals.reduce((sum, m) => sum + (m.carbs || 0), 0),
+        fats: meals.reduce((sum, m) => sum + (m.fats || 0), 0),
+      };
 
-      const goals = user.goals || { calories: 2000, protein: 150, carbs: 200, fats: 65 };
-      
-      const remainingCalories = goals.calories - totalCalories;
-      const remainingProtein = goals.protein - totalProtein;
-      const remainingCarbs = goals.carbs - totalCarbs;
-      const remainingFats = goals.fats - totalFats;
+      const balance = analyzeMacroBalance(totals, goals);
 
-      // Generate AI suggestions for today
-      const foodPref = user.profile?.foodPreference || 'non-veg';
-      const foodPrefText = foodPref === 'non-veg' ? 'Non-Vegetarian (can include meat, fish, eggs, dairy)' :
-                           foodPref === 'veg' ? 'Vegetarian (no meat/fish, but includes eggs and dairy)' :
-                           foodPref === 'vegan' ? 'Vegan (no animal products at all)' :
-                           'Jain (no root vegetables, onion, garlic, or animal products)';
-      
-      const prompt = `You are a nutrition expert AI. Analyze today's nutrition intake and provide guidance.
+      const prompt = `You are a precision nutrition expert AI. Analyze today's exact remaining macros and recommend meals that FILL THE GAPS rather than defaulting to high-protein fitness meals.
 
 User Profile:
 - Weight: ${user.profile?.weight || 'Not specified'}kg
 - Height: ${user.profile?.height || 'Not specified'}cm
 - Goal: ${user.profile?.goal || 'general fitness'}
-- Food Preference: ${foodPrefText}
+- Diet Preference: ${dietMeta.label} (${dietMeta.key})
+- STRICT DIET RULE: ${dietMeta.strictRule}
+- Good ${dietMeta.label} food options: ${dietMeta.examples}
 
-Today's Intake:
-- Calories: ${totalCalories}/${goals.calories} (${remainingCalories} remaining)
-- Protein: ${totalProtein}g/${goals.protein}g (${remainingProtein}g remaining)
-- Carbs: ${totalCarbs}g/${goals.carbs}g (${remainingCarbs}g remaining)
-- Fats: ${totalFats}g/${goals.fats}g (${remainingFats}g remaining)
+${buildMacroPromptSection(balance)}
 
 Meals logged today: ${meals.length}
 
-IMPORTANT: All meal suggestions MUST strictly follow the ${foodPref} diet. Do not suggest any foods that violate this preference.
+CRITICAL RULES (MUST FOLLOW):
+1. Do NOT blindly recommend high-protein meals! Match the meal macros to the REMAINING macro ratios above.
+   - If carbs are almost full and protein is low -> recommend high-protein, low-carb meals.
+   - If protein is almost full and carbs/fats are low -> recommend carb- and healthy-fat-rich meals that are LOW in protein.
+   - If fats are almost full -> keep fats low and prioritize the remaining macros.
+   - If targets are already met -> suggest hydration and only very light low-calorie options.
+2. EVERY recommendation and EVERY meal suggestion MUST strictly follow the ${dietMeta.label} diet. NEVER include: ${dietMeta.forbiddenSummary}.
+3. Keep each suggested meal's calories and macros realistic and proportional to the remaining budget.
 
 Provide:
-1. A brief summary (2-3 sentences) of today's nutrition status
-2. 3-4 specific recommendations for what to eat for the rest of the day (following ${foodPref} diet)
-3. 2-3 meal suggestions with approximate macros (strictly ${foodPref} options only)
+1. A brief summary (2-3 sentences) highlighting which macros are nearly full vs still low
+2. 3-4 specific, actionable recommendations for the rest of today (strictly ${dietMeta.label})
+3. 3 meal suggestions whose macros match the remaining macro gaps (strictly ${dietMeta.label})
 
-Format your response as:
+Format your response EXACTLY as:
 SUMMARY: [your summary]
 RECOMMENDATIONS:
 - [recommendation 1]
 - [recommendation 2]
 - [recommendation 3]
 MEALS:
-[Meal Name]|[Description]|[Calories]|[Protein]|[Carbs]|[Fats]
-[Meal Name]|[Description]|[Calories]|[Protein]|[Carbs]|[Fats]`;
+[Meal Name]|[Description]|[Calories number only]|[Protein grams only]|[Carbs grams only]|[Fats grams only]`;
 
       if (mealAIService.isGeminiAvailable && mealAIService.model) {
         try {
           const aiResponse = await mealAIService.model.generateContent(prompt);
           const responseText = aiResponse.response.text();
-          suggestions = parseAISuggestions(responseText);
+          const parsed = parseAISuggestions(responseText);
+          const safeRecommendations = (parsed.recommendations || []).filter((r: string) =>
+            isTextDietCompliant(r, foodPref)
+          );
+          const fallback = buildMacroAwareFallbackSuggestions('today', foodPref, totals, goals);
+
+          suggestions = {
+            summary: parsed.summary || fallback.summary,
+            recommendations:
+              safeRecommendations.length > 0 ? safeRecommendations : fallback.recommendations,
+            mealSuggestions: enforceMealComplianceAndBalance(
+              parsed.mealSuggestions,
+              foodPref,
+              balance
+            ),
+            dietPreference: foodPref,
+            dietLabel: dietMeta.label,
+            macroBalance: balance,
+          };
         } catch (geminiError) {
           console.error('Gemini API error for today insights, using fallback:', geminiError);
-          suggestions = buildFallbackSuggestions('today', user,
-            { calories: totalCalories, protein: totalProtein, carbs: totalCarbs, fats: totalFats },
-            goals
-          );
+          suggestions = buildMacroAwareFallbackSuggestions('today', foodPref, totals, goals);
         }
       } else {
         console.warn('Gemini not available, using fallback for today insights');
-        suggestions = buildFallbackSuggestions('today', user,
-          { calories: totalCalories, protein: totalProtein, carbs: totalCarbs, fats: totalFats },
-          goals
-        );
+        suggestions = buildMacroAwareFallbackSuggestions('today', foodPref, totals, goals);
       }
 
-    } else if (type === 'weekly') {
-      // Get last 7 days of meals
+    } else if (type === 'weekly' || type === 'overall') {
+      const days = type === 'weekly' ? 7 : 30;
       const endDate = new Date();
       const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 6);
+      startDate.setDate(startDate.getDate() - (days - 1));
       startDate.setHours(0, 0, 0, 0);
 
       const meals = await Meal.find({
         userId: req.user._id,
         date: { $gte: startDate, $lte: endDate }
-      });
+      }).lean();
 
-      const totalCalories = meals.reduce((sum, m) => sum + m.calories, 0);
-      const totalProtein = meals.reduce((sum, m) => sum + m.protein, 0);
-      const totalCarbs = meals.reduce((sum, m) => sum + m.carbs, 0);
-      const totalFats = meals.reduce((sum, m) => sum + m.fats, 0);
-      const avgCalories = Math.round(totalCalories / 7);
-      const avgProtein = Math.round(totalProtein / 7);
-      const avgCarbs = Math.round(totalCarbs / 7);
-      const avgFats = Math.round(totalFats / 7);
+      const totalCalories = meals.reduce((sum, m) => sum + (m.calories || 0), 0);
+      const totalProtein = meals.reduce((sum, m) => sum + (m.protein || 0), 0);
+      const totalCarbs = meals.reduce((sum, m) => sum + (m.carbs || 0), 0);
+      const totalFats = meals.reduce((sum, m) => sum + (m.fats || 0), 0);
 
-      const goals = user.goals || { calories: 2000, protein: 150, carbs: 200, fats: 65 };
+      const avgTotals = {
+        calories: Math.round(totalCalories / days),
+        protein: Math.round(totalProtein / days),
+        carbs: Math.round(totalCarbs / days),
+        fats: Math.round(totalFats / days),
+      };
 
-      const prompt = `You are a nutrition expert AI. Analyze the last 7 days of eating patterns and provide insights.
+      const avgBalance = analyzeMacroBalance(avgTotals, goals);
+      const daysWithMeals = new Set(meals.map((m) => new Date(m.date).toISOString().split('T')[0])).size;
+
+      const prompt = `You are a nutrition expert AI. Analyze the last ${days} days of eating patterns and provide balanced macro insights.
 
 User Profile:
 - Weight: ${user.profile?.weight || 'Not specified'}kg
 - Height: ${user.profile?.height || 'Not specified'}cm
 - Goal: ${user.profile?.goal || 'general fitness'}
+- Diet Preference: ${dietMeta.label} (${dietMeta.key})
+- STRICT DIET RULE: ${dietMeta.strictRule}
 
-Weekly Averages (Last 7 Days):
-- Daily Calories: ${avgCalories} (Target: ${goals.calories})
-- Daily Protein: ${avgProtein}g (Target: ${goals.protein}g)
-- Daily Carbs: ${avgCarbs}g (Target: ${goals.carbs}g)
-- Daily Fats: ${avgFats}g (Target: ${goals.fats}g)
+${days}-Day Daily Averages vs Targets:
+- Calories: ${avgTotals.calories}/${goals.calories} (${avgBalance.calories.percentConsumed}%)
+- Protein: ${avgTotals.protein}g/${goals.protein}g (${avgBalance.macros.protein.percentConsumed}%)
+- Carbs: ${avgTotals.carbs}g/${goals.carbs}g (${avgBalance.macros.carbs.percentConsumed}%)
+- Fats: ${avgTotals.fats}g/${goals.fats}g (${avgBalance.macros.fats.percentConsumed}%)
 
-Total meals logged: ${meals.length}
+Total meals logged: ${meals.length} across ${daysWithMeals} day(s).
+
+IMPORTANT RULES:
+1. Analyze ALL three macros fairly — do NOT default to "eat more protein" unless protein actually has the biggest shortfall compared to carbs and fats.
+2. Any food examples or suggestions MUST strictly follow the ${dietMeta.label} diet. NEVER suggest: ${dietMeta.forbiddenSummary}.
 
 Provide:
-1. A summary (3-4 sentences) of the weekly eating patterns
-2. 4-5 specific improvement suggestions for next week
-3. Identify any concerning patterns or deficiencies
+1. A concise summary (${type === 'weekly' ? '3-4' : '4-5'} sentences) highlighting which macros are consistently low vs on-target or high
+2. ${type === 'weekly' ? '4-5' : '5-6'} actionable improvement suggestions strictly respecting the ${dietMeta.label} diet
 
 Format your response as:
 SUMMARY: [your summary]
@@ -624,85 +674,31 @@ RECOMMENDATIONS:
         try {
           const aiResponse = await mealAIService.model.generateContent(prompt);
           const responseText = aiResponse.response.text();
-          suggestions = parseAISuggestions(responseText);
+          const parsed = parseAISuggestions(responseText);
+          const safeRecommendations = (parsed.recommendations || []).filter((r: string) =>
+            isTextDietCompliant(r, foodPref)
+          );
+          const fallback = buildMacroAwareFallbackSuggestions(type, foodPref, avgTotals, goals);
+
+          suggestions = {
+            summary: parsed.summary || fallback.summary,
+            recommendations:
+              safeRecommendations.length > 0 ? safeRecommendations : fallback.recommendations,
+            mealSuggestions: [],
+            dietPreference: foodPref,
+            dietLabel: dietMeta.label,
+            macroBalance: avgTotals.calories > 0 ? avgBalance : undefined,
+          };
         } catch (geminiError) {
-          console.error('Gemini API error for weekly insights, using fallback:', geminiError);
-          suggestions = buildFallbackSuggestions('weekly', user, {}, goals);
+          console.error(`Gemini API error for ${type} insights, using fallback:`, geminiError);
+          suggestions = buildMacroAwareFallbackSuggestions(type, foodPref, avgTotals, goals);
         }
       } else {
-        console.warn('Gemini not available, using fallback for weekly insights');
-        suggestions = buildFallbackSuggestions('weekly', user, {}, goals);
-      }
-
-    } else if (type === 'overall') {
-      // Get last 30 days of meals
-      const endDate = new Date();
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - 29);
-      startDate.setHours(0, 0, 0, 0);
-
-      const meals = await Meal.find({
-        userId: req.user._id,
-        date: { $gte: startDate, $lte: endDate }
-      });
-
-      const totalCalories = meals.reduce((sum, m) => sum + m.calories, 0);
-      const totalProtein = meals.reduce((sum, m) => sum + m.protein, 0);
-      const totalCarbs = meals.reduce((sum, m) => sum + m.carbs, 0);
-      const totalFats = meals.reduce((sum, m) => sum + m.fats, 0);
-      const avgCalories = Math.round(totalCalories / 30);
-      const avgProtein = Math.round(totalProtein / 30);
-      const avgCarbs = Math.round(totalCarbs / 30);
-      const avgFats = Math.round(totalFats / 30);
-
-      const goals = user.goals || { calories: 2000, protein: 150, carbs: 200, fats: 65 };
-
-      const prompt = `You are a nutrition expert AI. Analyze the overall eating habits over the last 30 days and provide comprehensive insights.
-
-User Profile:
-- Weight: ${user.profile?.weight || 'Not specified'}kg
-- Height: ${user.profile?.height || 'Not specified'}cm
-- Goal: ${user.profile?.goal || 'general fitness'}
-
-Monthly Averages (Last 30 Days):
-- Daily Calories: ${avgCalories} (Target: ${goals.calories})
-- Daily Protein: ${avgProtein}g (Target: ${goals.protein}g)
-- Daily Carbs: ${avgCarbs}g (Target: ${goals.carbs}g)
-- Daily Fats: ${avgFats}g (Target: ${goals.fats}g)
-
-Total meals logged: ${meals.length}
-Days with meals: ${new Set(meals.map(m => m.date.toISOString().split('T')[0])).size}
-
-Provide:
-1. A comprehensive summary (4-5 sentences) of overall eating habits
-2. 5-6 actionable recommendations for long-term improvement
-3. Highlight strengths and areas needing attention
-
-Format your response as:
-SUMMARY: [your summary]
-RECOMMENDATIONS:
-- [recommendation 1]
-- [recommendation 2]
-- [recommendation 3]
-- [recommendation 4]
-- [recommendation 5]`;
-
-      if (mealAIService.isGeminiAvailable && mealAIService.model) {
-        try {
-          const aiResponse = await mealAIService.model.generateContent(prompt);
-          const responseText = aiResponse.response.text();
-          suggestions = parseAISuggestions(responseText);
-        } catch (geminiError) {
-          console.error('Gemini API error for overall insights, using fallback:', geminiError);
-          suggestions = buildFallbackSuggestions('overall', user, {}, goals);
-        }
-      } else {
-        console.warn('Gemini not available, using fallback for overall insights');
-        suggestions = buildFallbackSuggestions('overall', user, {}, goals);
+        console.warn(`Gemini not available, using fallback for ${type} insights`);
+        suggestions = buildMacroAwareFallbackSuggestions(type, foodPref, avgTotals, goals);
       }
     } else {
-      // Unknown type — return a default structure
-      suggestions = buildFallbackSuggestions('overall', user, {}, { calories: 2000, protein: 150, carbs: 200, fats: 65 });
+      suggestions = buildMacroAwareFallbackSuggestions('overall', foodPref, {}, goals);
     }
 
     res.json({
@@ -712,8 +708,8 @@ RECOMMENDATIONS:
 
   } catch (error: any) {
     console.error('AI Suggestions Error:', error);
-    res.status(500).json({ 
-      status: 'error', 
+    res.status(500).json({
+      status: 'error',
       message: 'Failed to generate AI suggestions',
       suggestions: {
         error: 'AI service is currently unavailable. Please try again later.'
@@ -721,6 +717,13 @@ RECOMMENDATIONS:
     });
   }
 };
+
+function parseMacroNumber(raw?: string): number {
+  if (!raw) return 0;
+  const cleaned = raw.replace(/[^\d.]/g, '');
+  const val = parseFloat(cleaned);
+  return Number.isFinite(val) ? Math.round(val) : 0;
+}
 
 // Helper function to parse AI response
 function parseAISuggestions(responseText: string): any {
@@ -742,7 +745,8 @@ function parseAISuggestions(responseText: string): any {
     const recommendations = recommendationsMatch[1]
       .split('\n')
       .filter(line => line.trim().startsWith('-'))
-      .map(line => line.replace(/^-\s*/, '').trim());
+      .map(line => line.replace(/^-\s*/, '').trim())
+      .filter(Boolean);
     result.recommendations = recommendations;
   }
 
@@ -754,12 +758,12 @@ function parseAISuggestions(responseText: string): any {
       const parts = line.split('|').map(p => p.trim());
       if (parts.length >= 6) {
         return {
-          name: parts[0],
+          name: parts[0].replace(/^[-*•\d.]+\s*/, '').trim(),
           description: parts[1],
-          calories: parseInt(parts[2]) || 0,
-          protein: parseInt(parts[3]) || 0,
-          carbs: parseInt(parts[4]) || 0,
-          fats: parseInt(parts[5]) || 0
+          calories: parseMacroNumber(parts[2]),
+          protein: parseMacroNumber(parts[3]),
+          carbs: parseMacroNumber(parts[4]),
+          fats: parseMacroNumber(parts[5])
         };
       }
       return null;

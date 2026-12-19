@@ -29,26 +29,31 @@ export function AISuggestions({ onBack, profile, goals, dailyStats }: AISuggesti
   const [activeTab, setActiveTab]   = useState<TabType>("today")
   const [suggestions, setSuggestions] = useState<any>(null)
   const [isLoading, setIsLoading]   = useState(false)
-  const cache = useRef<Partial<Record<TabType, any>>>({})
+  const cache = useRef<Record<string, any>>({})
+
+  const contextKey = `${profile?.foodPreference || 'non-veg'}-${Math.round(dailyStats?.totalCalories || 0)}-${Math.round(dailyStats?.totalProtein || 0)}-${Math.round(dailyStats?.totalCarbs || 0)}-${Math.round(dailyStats?.totalFats || 0)}`
+  const cacheKeyForTab = (tab: TabType) => `${tab}:${contextKey}`
 
   useEffect(() => {
-    if (cache.current[activeTab]) {
-      setSuggestions(cache.current[activeTab])
+    const key = cacheKeyForTab(activeTab)
+    if (cache.current[key]) {
+      setSuggestions(cache.current[key])
     } else {
       fetchSuggestions(activeTab)
     }
-  }, [activeTab])
+  }, [activeTab, contextKey])
 
   const fetchSuggestions = async (type: TabType) => {
+    const key = cacheKeyForTab(type)
     setIsLoading(true)
     setSuggestions(null)
     try {
       const data = await api.call(`/api/meals/ai-suggestions?type=${type}`)
-      cache.current[type] = data.suggestions
+      cache.current[key] = data.suggestions
       setSuggestions(data.suggestions)
     } catch {
       const err = { error: true }
-      cache.current[type] = err
+      cache.current[key] = err
       setSuggestions(err)
     } finally {
       setIsLoading(false)
@@ -56,7 +61,7 @@ export function AISuggestions({ onBack, profile, goals, dailyStats }: AISuggesti
   }
 
   const refresh = () => {
-    delete cache.current[activeTab]
+    delete cache.current[cacheKeyForTab(activeTab)]
     fetchSuggestions(activeTab)
   }
 
@@ -148,6 +153,51 @@ export function AISuggestions({ onBack, profile, goals, dailyStats }: AISuggesti
         {/* Data */}
         {!isLoading && suggestions && !suggestions.error && (
           <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
+
+            {/* Macro Focus & Diet Context */}
+            {(suggestions.dietLabel || suggestions.macroBalance) && (
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl border border-border/40 bg-card/60">
+                <div className="flex flex-wrap items-center gap-2">
+                  {suggestions.dietLabel && (
+                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md border border-emerald-500/25 bg-emerald-500/10 text-emerald-500">
+                      {suggestions.dietLabel}
+                    </span>
+                  )}
+                  {activeTab === "today" && suggestions.macroBalance?.focusLabel && (
+                    <span className="text-[11px] font-semibold px-2.5 py-1 rounded-md border border-violet-500/25 bg-violet-500/10 text-violet-400">
+                      Focus: {suggestions.macroBalance.focusLabel}
+                    </span>
+                  )}
+                </div>
+                {suggestions.macroBalance?.macros && (
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+                    {[
+                      { key: "protein", label: "Pro",  color: "#ef4444" },
+                      { key: "carbs",   label: "Carb", color: "#3b82f6" },
+                      { key: "fats",    label: "Fat",  color: "#f59e0b" },
+                    ].map(({ key, label, color }) => {
+                      const m = suggestions.macroBalance.macros[key]
+                      if (!m) return null
+                      const isFull = m.status === "full"
+                      return (
+                        <div
+                          key={key}
+                          className="flex items-center gap-1 px-2 py-0.5 rounded-md border"
+                          style={{ background: `${color}0a`, borderColor: `${color}25` }}
+                        >
+                          <span className="text-[10px] text-muted-foreground/70">{label}</span>
+                          <span className="font-bold" style={{ color }}>
+                            {activeTab === "today"
+                              ? (isFull ? "Met" : `${m.remaining}g left`)
+                              : `${m.percentConsumed}%`}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Summary */}
             {suggestions.summary && (
