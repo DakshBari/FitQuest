@@ -21,7 +21,7 @@ export default function SanctuaryPage() {
   return (
     <ProtectedLayout>
       <div className="min-h-screen flex flex-col bg-background">
-        <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 flex-1 flex flex-col pt-4 pb-8 space-y-6">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-20 flex-1 flex flex-col pt-2 sm:pt-4 pb-8 space-y-5 sm:space-y-6">
           
           <PageHeader 
             className="px-0"
@@ -30,20 +30,20 @@ export default function SanctuaryPage() {
           />
 
           {/* Underline tab strip */}
-          <div className="flex border-b border-border/40">
+          <div className="grid grid-cols-2 sm:flex border-b border-border/40">
             {TABS.map(t => (
               <button
                 key={t.id}
                 onClick={() => setActive(t.id)}
                 className={cn(
-                  "flex flex-col items-start px-5 py-3 border-b-2 -mb-px transition-all duration-150",
+                  "flex flex-col items-center sm:items-start justify-center min-h-[52px] px-3 sm:px-5 py-3 border-b-2 -mb-px transition-all duration-150",
                   active === t.id
                     ? "border-[#7F22FE] text-[#7F22FE]"
                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-border/60"
                 )}
               >
                 <span className="text-sm font-semibold">{t.label}</span>
-                <span className="text-[10px] text-muted-foreground/50 mt-0.5">{t.sub}</span>
+                <span className="text-[11px] text-muted-foreground/70 mt-0.5 truncate max-w-full">{t.sub}</span>
               </button>
             ))}
           </div>

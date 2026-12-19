@@ -72,7 +72,7 @@ export default function KitchenPreview() {
   const fatsPct    = Math.min((macros.fats    / TARGET.fats)    * 100, 100)
 
   return (
-    <section className="px-6 py-24" style={{ background: "#090D16" }}>
+    <section className="px-4 sm:px-6 py-14 sm:py-24" style={{ background: "#090D16" }}>
       <div className="mx-auto max-w-6xl">
 
         {/* Section header */}
@@ -81,17 +81,17 @@ export default function KitchenPreview() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-14"
+          className="text-center mb-10 sm:mb-14"
         >
-          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-5"
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-4 sm:mb-5"
             style={{ border: "1px solid rgba(139,92,246,0.3)", background: "rgba(139,92,246,0.08)" }}>
             <Flame className="h-3.5 w-3.5" style={{ color: "#a78bfa" }} />
             <span className="text-xs font-semibold tracking-wide uppercase" style={{ color: "#a78bfa" }}>The Kitchen</span>
           </div>
-          <h2 className="text-4xl sm:text-5xl font-bold tracking-tight text-white mb-4">
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-3 sm:mb-4">
             Track every macro, fuel every rep
           </h2>
-          <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
             Click any meal below to watch your Fuel Gauge fill up in real time. Reach your daily target and watch the Energy indicator ignite.
           </p>
         </motion.div>
@@ -108,18 +108,18 @@ export default function KitchenPreview() {
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px]">
 
             {/* LEFT — Meal log */}
-            <div className="p-6 border-b lg:border-b-0 lg:border-r" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
+            <div className="p-4 sm:p-6 border-b lg:border-b-0 lg:border-r" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
               {/* Log header */}
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-white">Today&apos;s Log</h3>
-                <button className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white"
+              <div className="flex items-center justify-between gap-3 mb-5 sm:mb-6">
+                <h3 className="text-lg sm:text-xl font-bold text-white">Today&apos;s Log</h3>
+                <button className="flex items-center gap-1.5 min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold text-white whitespace-nowrap shrink-0"
                   style={{ background: "linear-gradient(135deg,#8b5cf6,#a855f7)" }}>
                   <Plus className="h-4 w-4" />Add Meal
                 </button>
               </div>
 
               {/* Logged meals */}
-              <div className="space-y-0 mb-6 rounded-xl overflow-hidden"
+              <div className="space-y-0 mb-5 sm:mb-6 rounded-xl overflow-hidden"
                 style={{ border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.02)" }}>
                 <AnimatePresence initial={false}>
                   {log.map((entry) => (
@@ -129,24 +129,24 @@ export default function KitchenPreview() {
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.3 }}
-                      className="flex items-center justify-between px-5 py-3.5"
+                      className="flex items-center justify-between gap-2 px-3.5 sm:px-5 py-3 sm:py-3.5"
                       style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="text-xl">{entry.emoji}</span>
-                        <div>
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                        <span className="text-xl shrink-0">{entry.emoji}</span>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-semibold text-white">{entry.name}</span>
-                            <Star className="h-3 w-3 text-slate-600" />
+                            <span className="text-sm font-semibold text-white truncate">{entry.name}</span>
+                            <Star className="h-3 w-3 text-slate-600 shrink-0" />
                           </div>
                           <div className="flex items-center gap-1 text-xs text-slate-500 mt-0.5">
-                            <Clock className="h-2.5 w-2.5" />{entry.time} · 100g
+                            <Clock className="h-2.5 w-2.5 shrink-0" />{entry.time} · 100g
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-bold text-white"
+                      <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold text-white whitespace-nowrap shrink-0"
                         style={{ background: "linear-gradient(135deg,#f97316,#ea580c)" }}>
-                        <Flame className="h-3.5 w-3.5" />{entry.kcal} kcal
+                        <Flame className="h-3.5 w-3.5 shrink-0" />{entry.kcal} kcal
                       </div>
                     </motion.div>
                   ))}
@@ -156,23 +156,23 @@ export default function KitchenPreview() {
               {/* Meal buttons */}
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Quick Add</p>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {MEALS_PRESET.map((meal) => (
                     <motion.button
                       key={meal.id}
                       onClick={() => addMeal(meal)}
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.97 }}
-                      className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-left transition-all duration-200"
+                      className="flex items-center gap-2.5 min-h-[56px] px-3.5 sm:px-4 py-3 rounded-xl text-left transition-all duration-200"
                       style={{
                         background: "rgba(255,255,255,0.03)",
                         border: "1px solid rgba(255,255,255,0.08)",
                       }}
                     >
-                      <span className="text-2xl">{meal.emoji}</span>
+                      <span className="text-2xl shrink-0">{meal.emoji}</span>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white leading-none truncate">{meal.name}</p>
-                        <p className="text-xs mt-0.5 font-bold" style={{ color: "#f97316" }}>
+                        <p className="text-xs mt-1 font-bold" style={{ color: "#f97316" }}>
                           +{meal.kcal} kcal
                         </p>
                       </div>
@@ -183,7 +183,7 @@ export default function KitchenPreview() {
             </div>
 
             {/* RIGHT — Fuel Gauge */}
-            <div className="p-6 flex flex-col gap-6">
+            <div className="p-4 sm:p-6 flex flex-col gap-5 sm:gap-6">
               {/* Header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">

@@ -50,14 +50,13 @@ export default function DashboardPreview() {
   return (
     <div className="relative w-full flex items-center justify-center lg:justify-end">
       {/* Outer decorative rings */}
-      <div className="absolute -inset-6 rounded-3xl border border-dashed border-emerald-500/10 dark:border-emerald-400/10 pointer-events-none" />
+      <div className="hidden sm:block absolute -inset-6 rounded-3xl border border-dashed border-emerald-500/10 dark:border-emerald-400/10 pointer-events-none" />
 
       {/* Floating wrapper */}
       <motion.div
         animate={{ y: [-4, 4, -4] }}
         transition={{ duration: 6, ease: "easeInOut", repeat: Infinity }}
-        className="w-full max-w-[560px] origin-top"
-        style={{ transform: "scale(0.88)", transformOrigin: "top center" }}
+        className="w-full max-w-[560px] origin-top md:scale-[0.88]"
       >
         {/* ── Dashboard shell ────────────────────────────────────── */}
         <div className="rounded-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/60 shadow-2xl shadow-black/30"
@@ -99,7 +98,7 @@ export default function DashboardPreview() {
           </div>
 
           {/* ── 4-CARD BENTO GRID ────────────────────────────────── */}
-          <div className="grid grid-cols-4 gap-2 p-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 p-3">
 
             {/* 1 — Nutrition */}
             <div className="rounded-xl p-3 flex flex-col gap-2 relative overflow-hidden col-span-1"

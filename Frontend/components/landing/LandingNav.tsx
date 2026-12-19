@@ -34,17 +34,17 @@ export default function LandingNav() {
           : "bg-transparent border-b border-transparent",
       ].join(" ")}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6">
         {/* Brand logo */}
         <Link
           href="/"
-          className="flex items-center shrink-0"
+          className="flex items-center shrink-0 min-h-[44px]"
           aria-label="FitQuest Home"
         >
           <img
             src="/assets/aistudio/fitquest-logo.png"
             alt="FitQuest"
-            className="h-7 w-auto"
+            className="h-6 sm:h-7 w-auto"
           />
         </Link>
 
@@ -74,19 +74,19 @@ export default function LandingNav() {
         </nav>
 
         {/* Primary action */}
-        <div className="shrink-0">
+        <div className="shrink-0 flex items-center gap-2">
           {isAuthenticated ? (
             <button
               onClick={() => router.push("/dashboard")}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-950 hover:bg-slate-200 transition-colors duration-150 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white min-h-[40px] px-3.5 sm:px-4 py-2 text-sm font-medium text-slate-950 hover:bg-slate-200 transition-colors duration-150 whitespace-nowrap shrink-0"
             >
-              Open dashboard
+              Open app
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           ) : (
             <Link
               href="/signup"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-950 hover:bg-slate-200 transition-colors duration-150 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white min-h-[40px] px-3.5 sm:px-4 py-2 text-sm font-medium text-slate-950 hover:bg-slate-200 transition-colors duration-150 whitespace-nowrap shrink-0"
             >
               Get started
               <ArrowRight className="h-3.5 w-3.5" />

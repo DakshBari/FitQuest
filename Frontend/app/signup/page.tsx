@@ -73,8 +73,8 @@ export default function SignupPage() {
             <p className="text-muted-foreground mt-2">Begin Your Journey</p>
           </div>
 
-          <div className="backdrop-blur-xl bg-card border border-secondary/20 rounded-3xl p-8 shadow-2xl shadow-purple-500/10">
-            <h2 className="text-2xl font-bold text-foreground mb-6 font-orbitron">Create Account</h2>
+          <div className="backdrop-blur-xl bg-card border border-secondary/20 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl shadow-purple-500/10">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-5 sm:mb-6 font-orbitron">Create Account</h2>
 
             <form onSubmit={handleSignup} className="space-y-5">
               <div className="space-y-2">
@@ -158,10 +158,10 @@ export default function SignupPage() {
           
           {/* Social Signup */}
           <div className="mt-6 text-center">
-              <p className="text-muted-foreground text-sm mb-4">Or sign up with</p>
-              <div className="flex gap-4 justify-center">
-                <GoogleSignInButton className="flex-1 hover:border-secondary/50" label="Google" />
-                <Button variant="outline" className="flex-1 border-border bg-card text-foreground hover:bg-accent hover:border-secondary/50">Discord</Button>
+              <p className="text-muted-foreground text-sm mb-3 sm:mb-4">Or sign up with</p>
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
+                <GoogleSignInButton className="flex-1 min-h-[44px] hover:border-secondary/50" label="Google" />
+                <Button variant="outline" className="flex-1 min-h-[44px] border-border bg-card text-foreground hover:bg-accent hover:border-secondary/50">Discord</Button>
               </div>
           </div>
         </div>

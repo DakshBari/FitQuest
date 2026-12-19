@@ -49,18 +49,18 @@ function LiveStatsBanner({ session }: { session: any }) {
   }, [session.startTime])
 
   return (
-    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-5 px-6 py-3 rounded-2xl border border-white/20 dark:border-white/10 bg-white/40 dark:bg-zinc-900/65 backdrop-blur-xl shadow-[0_8px_32px_0_rgba(139,92,246,0.15)] ring-1 ring-white/10">
-      <div className="flex items-center gap-2">
+    <div className="absolute top-2.5 sm:top-4 left-2.5 right-2.5 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-[1000] flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-center gap-x-3 gap-y-1.5 sm:gap-5 px-3 sm:px-6 py-2 sm:py-3 rounded-2xl border border-white/20 dark:border-white/10 bg-white/75 dark:bg-zinc-900/80 backdrop-blur-xl shadow-[0_8px_32px_0_rgba(139,92,246,0.15)] ring-1 ring-white/10">
+      <div className="flex items-center gap-1.5">
         <span className="relative flex h-2 w-2">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75"></span>
           <span className="relative inline-flex rounded-full h-2 w-2 bg-violet-500"></span>
         </span>
-        <span className="text-[10px] font-black text-violet-400 uppercase tracking-widest font-sans">TRACKING</span>
+        <span className="text-[10px] font-black text-violet-500 dark:text-violet-400 uppercase tracking-widest font-sans">LIVE</span>
       </div>
       
-      <div className="w-px h-5 bg-white/20 dark:bg-white/10" />
+      <div className="hidden sm:block w-px h-5 bg-white/20 dark:bg-white/10" />
       
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-3 sm:gap-6">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-violet-400" />
           <div className="text-left">
@@ -350,7 +350,7 @@ export default function WorldMapPage() {
   return (
     <ProtectedLayout>
       <div className="min-h-screen flex flex-col bg-background">
-        <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 flex-1 flex flex-col pb-8">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-20 flex-1 flex flex-col pb-8">
           {/* Modern Header */}
           <PageHeader 
             className="px-0"
@@ -359,11 +359,11 @@ export default function WorldMapPage() {
           />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 mb-6">
-          <TabsTrigger value="train" className="flex items-center gap-2">
+        <TabsList className="grid w-full grid-cols-2 mb-5 sm:mb-6 h-auto p-1">
+          <TabsTrigger value="train" className="flex items-center justify-center gap-2 min-h-[44px]">
             <Play className="h-4 w-4" /> Train
           </TabsTrigger>
-          <TabsTrigger value="history" className="flex items-center gap-2">
+          <TabsTrigger value="history" className="flex items-center justify-center gap-2 min-h-[44px]">
             <History className="h-4 w-4" /> History
           </TabsTrigger>
         </TabsList>
@@ -512,31 +512,31 @@ export default function WorldMapPage() {
           )}
 
           {/* Start / Stop */}
-          <div className="flex gap-4 justify-center">
+          <div className="grid grid-cols-2 sm:flex gap-2.5 sm:gap-4 sm:justify-center">
             <Button
               onClick={() => startTracking("run")}
               disabled={!canStart}
-              className="bg-emerald-500 hover:bg-emerald-600 px-6 py-3"
+              className="min-h-[46px] bg-emerald-500 hover:bg-emerald-600 px-4 sm:px-6 py-3"
             >
-              <Activity className="h-4 w-4 mr-2" /> Start Run
+              <Activity className="h-4 w-4 mr-1.5 sm:mr-2 shrink-0" /> Start Run
             </Button>
             <Button
               onClick={() => startTracking("cycle")}
               disabled={!canStart}
-              className="bg-[#8b5cf6] hover:bg-[#7c3aed] px-6 py-3"
+              className="min-h-[46px] bg-[#8b5cf6] hover:bg-[#7c3aed] px-4 sm:px-6 py-3"
             >
-              <Zap className="h-4 w-4 mr-2" /> Start Cycle
+              <Zap className="h-4 w-4 mr-1.5 sm:mr-2 shrink-0" /> Start Cycle
             </Button>
             {isTracking && (
-              <Button onClick={stopTracking} variant="destructive" className="px-6 py-3">
-                <Square className="h-4 w-4 mr-2" /> Stop Activity
+              <Button onClick={stopTracking} variant="destructive" className="col-span-2 sm:col-span-1 min-h-[46px] px-4 sm:px-6 py-3">
+                <Square className="h-4 w-4 mr-2 shrink-0" /> Stop Activity
               </Button>
             )}
           </div>
 
           {/* Map + sidebar */}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-[calc(100vh-20rem)]">
-            <div className="lg:col-span-3 relative h-full rounded-2xl overflow-hidden border border-border" style={{ minHeight: 360 }}>
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 sm:gap-6 h-auto lg:h-[calc(100vh-20rem)]">
+            <div className="lg:col-span-3 relative h-[52vh] min-h-[320px] lg:h-full rounded-2xl overflow-hidden border border-border">
               <MapLibreMap
                 userCoordinates={liveCoords}
                 capturedAreas={capturedAreas}
@@ -552,8 +552,8 @@ export default function WorldMapPage() {
             </div>
 
             {/* Territory sidebar */}
-            <div className="lg:col-span-1 h-full">
-              <Card className="h-full p-6">
+            <div className="lg:col-span-1 h-auto lg:h-full">
+              <Card className="h-full p-4 sm:p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <Target className="w-5 h-5 text-[#8b5cf6]" />
                   <h3 className="text-lg font-bold">Territory Stats</h3>

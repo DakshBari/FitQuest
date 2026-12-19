@@ -119,7 +119,7 @@ function FriendKitchenModal({
 
         {/* Macro summary strip */}
         <div className="flex-shrink-0 px-5 py-3 border-b border-border/30">
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <MacroPill label="Calories" value={data.totals.calories} unit="kcal" color="#f59e0b" />
             <MacroPill label="Protein"  value={data.totals.protein}  unit="g"    color="#3b82f6" />
             <MacroPill label="Carbs"    value={data.totals.carbs}    unit="g"    color="#10b981" />

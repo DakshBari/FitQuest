@@ -245,7 +245,7 @@ export default function MapPreview() {
   }, [])
 
   return (
-    <section className="px-6 py-24" style={{ background: "#090D16" }}>
+    <section className="px-4 sm:px-6 py-14 sm:py-24" style={{ background: "#090D16" }}>
       <div className="mx-auto max-w-6xl">
 
         {/* Header */}
@@ -254,17 +254,17 @@ export default function MapPreview() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center mb-14"
+          className="text-center mb-10 sm:mb-14"
         >
-          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-5"
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-4 sm:mb-5"
             style={{ border: "1px solid rgba(59,130,246,0.3)", background: "rgba(59,130,246,0.08)" }}>
             <MapPin className="h-3.5 w-3.5" style={{ color: "#60a5fa" }} />
             <span className="text-xs font-semibold tracking-wide uppercase" style={{ color: "#60a5fa" }}>World Map</span>
           </div>
-          <h2 className="text-4xl sm:text-5xl font-bold tracking-tight text-white mb-4">
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white mb-3 sm:mb-4">
             Conquer your territory
           </h2>
-          <p className="text-lg text-slate-400 max-w-2xl mx-auto">
+          <p className="text-base sm:text-lg text-slate-400 max-w-2xl mx-auto">
             Click two points on the live map to set your route, hit Start Run, and watch your tracker traverse the real streets.
           </p>
         </motion.div>
@@ -298,15 +298,15 @@ export default function MapPreview() {
           </div>
 
           {/* Instruction + Start Run bar */}
-          <div className="px-5 py-2.5 flex items-center justify-between flex-wrap gap-2"
+          <div className="px-4 sm:px-5 py-2.5 flex items-center justify-between flex-wrap gap-2"
             style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-            <div className="flex items-center gap-5 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
               {[
                 { dot: "#10b981", label: "1. Click to set Start", active: state === "idle" },
                 { dot: "#ef4444", label: "2. Click to set End",   active: state === "placed-start" },
                 { dot: "#6366f1", label: "3. Start Run",          active: state === "placed-end" || state === "running" || state === "done" },
               ].map((s) => (
-                <div key={s.label} className="flex items-center gap-1.5">
+                <div key={s.label} className="flex items-center gap-1.5 whitespace-nowrap">
                   <div className="h-2.5 w-2.5 rounded-full transition-all duration-300"
                     style={{ background: s.active ? s.dot : `${s.dot}44` }} />
                   <span style={{ color: s.active ? s.dot : undefined }}>{s.label}</span>
@@ -333,7 +333,7 @@ export default function MapPreview() {
           </div>
 
           {/* Real Leaflet Map */}
-          <div className="relative" style={{ height: 420 }}>
+          <div className="relative h-[320px] sm:h-[420px]">
             {/* Dark-theme filter overlay */}
             <div
               ref={mapContainerRef}
@@ -383,28 +383,28 @@ export default function MapPreview() {
           </div>
 
           {/* Status bar */}
-          <div className="flex items-center justify-between px-5 py-3"
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 sm:px-5 py-3"
             style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
-            <div className="flex items-center gap-5 text-xs text-slate-500">
-              <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
                 <div className="h-1.5 w-5 rounded-full" style={{ background: "#7c3aed" }} />
                 Your Route
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
                 <div className="h-2.5 w-2.5 rounded-full" style={{ background: "#10b981" }} />
                 Start (S)
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
                 <div className="h-2.5 w-2.5 rounded-full" style={{ background: "#ef4444" }} />
                 End (E)
               </div>
             </div>
-            <span className="text-xs text-slate-600">
-              {state === "idle"        && "Click the map to begin"}
-              {state === "placed-start" && "Now click a second spot to set your End point"}
-              {state === "placed-end"   && "Route ready — click Start Run!"}
+            <span className="text-xs text-slate-500">
+              {state === "idle"        && "Tap the map to begin"}
+              {state === "placed-start" && "Now tap a second spot to set your End point"}
+              {state === "placed-end"   && "Route ready — tap Start Run!"}
               {state === "running"      && "Running…"}
-              {state === "done"         && "Zone captured! Click Reset to try again."}
+              {state === "done"         && "Zone captured! Tap Reset to try again."}
             </span>
           </div>
         </motion.div>

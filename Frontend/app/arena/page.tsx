@@ -100,10 +100,10 @@ export default function ArenaPage() {
           />
         )}
 
-      <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 flex-1 flex flex-col">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-20 flex-1 flex flex-col">
         {/* Show AI Suggestions or Normal Content */}
         {showAISuggestions ? (
-          <div className="flex-1 pb-8 pt-8">
+          <div className="flex-1 pb-8 pt-4 sm:pt-8">
             <AISuggestions 
               onBack={() => setShowAISuggestions(false)}
               profile={profile}
@@ -131,7 +131,7 @@ export default function ArenaPage() {
                   >
                     <User className="h-4 w-4 mr-2"/> Profile
                   </ThemedButton>
-                  <span className="px-4 py-2 bg-card backdrop-blur-xl border border-border/50 rounded-full text-xs text-muted-foreground font-mono shadow-lg">
+                  <span className="hidden sm:inline-flex items-center px-4 py-2 bg-card backdrop-blur-xl border border-border/50 rounded-full text-xs text-muted-foreground font-mono shadow-lg">
                     v2.0.1
                   </span>
                 </>
@@ -142,7 +142,7 @@ export default function ArenaPage() {
         <div className="flex-1 pb-8">
           {/* Tabs */}
           <Tabs defaultValue="training" className="w-full">
-            <TabsList className="bg-card/80 backdrop-blur-xl border border-border/50 p-1.5 rounded-2xl w-full md:w-auto shadow-2xl shadow-primary/5 mb-8">
+            <TabsList className="bg-card/80 backdrop-blur-xl border border-border/50 p-1 rounded-2xl w-full md:w-auto flex justify-start overflow-x-auto no-scrollbar shadow-lg shadow-primary/5 mb-5 sm:mb-8 h-auto">
               <ThemedTabsTrigger value="training" icon={Dumbbell}>
                 Training
               </ThemedTabsTrigger>
@@ -179,12 +179,12 @@ export default function ArenaPage() {
 
             {/* History Tab Content */}
             <TabsContent value="history" className="mt-0">
-              <div className="bg-card/80 backdrop-blur-xl border border-border rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
-                <div className="p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-3xl">
-                  <h2 className="text-2xl font-bold text-foreground font-inter tracking-tight">Training History</h2>
-                  <p className="text-base text-muted-foreground mt-2">Track your workout journey</p>
+              <div className="bg-card/80 backdrop-blur-xl border border-border rounded-2xl sm:rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
+                <div className="p-4 sm:p-6 lg:p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-2xl sm:rounded-t-3xl">
+                  <h2 className="text-xl sm:text-2xl font-bold text-foreground font-inter tracking-tight">Training History</h2>
+                  <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">Track your workout journey</p>
                 </div>
-                <div className="p-8">
+                <div className="p-4 sm:p-6 lg:p-8">
                   <HistoryTab />
                 </div>
               </div>
@@ -192,12 +192,12 @@ export default function ArenaPage() {
 
             {/* Analytics Tab Content */}
             <TabsContent value="analytics" className="mt-0">
-              <div className="bg-card/80 backdrop-blur-xl border border-border rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
-                <div className="p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-3xl">
-                  <h2 className="text-2xl font-bold text-foreground font-inter tracking-tight">Training Analytics</h2>
-                  <p className="text-base text-muted-foreground mt-2">Performance insights and trends</p>
+              <div className="bg-card/80 backdrop-blur-xl border border-border rounded-2xl sm:rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
+                <div className="p-4 sm:p-6 lg:p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-2xl sm:rounded-t-3xl">
+                  <h2 className="text-xl sm:text-2xl font-bold text-foreground font-inter tracking-tight">Training Analytics</h2>
+                  <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">Performance insights and trends</p>
                 </div>
-                <div className="p-8">
+                <div className="p-4 sm:p-6 lg:p-8">
                   <AnalyticsTab />
                 </div>
               </div>
@@ -208,7 +208,7 @@ export default function ArenaPage() {
         {/* Enhanced Modal: Log Summary */}
         {showLogSummary && (
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="bg-card/95 backdrop-blur-xl border border-border p-8 rounded-3xl w-full max-w-2xl shadow-2xl shadow-primary/10 ring-1 ring-border/30">
+              <div className="bg-card/95 backdrop-blur-xl border border-border p-5 sm:p-8 rounded-2xl sm:rounded-3xl w-full max-w-2xl shadow-2xl shadow-primary/10 ring-1 ring-border/30">
                   <div className="flex justify-between items-center mb-8">
                       <h2 className="text-2xl font-bold text-foreground font-inter tracking-tight">Historical Data</h2>
                       <button 

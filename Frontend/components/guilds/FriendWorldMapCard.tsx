@@ -255,7 +255,7 @@ function FriendSessionsModal({
             </div>
 
             <div className="flex-shrink-0 px-5 py-4 border-t border-border/30">
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <Stat icon={MapPin} label="Distance" value={`${(activeSession.distance * 1000).toFixed(0)} m`} color="#8b5cf6" />
                 <Stat icon={Clock} label="Duration" value={formatDuration(activeSession.duration)} color="#f59e0b" />
                 <Stat icon={Gauge} label="Avg Speed" value={`${activeSession.averageSpeed.toFixed(1)} km/h`} color={typeColor(activeSession.type)} />

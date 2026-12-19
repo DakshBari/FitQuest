@@ -116,8 +116,8 @@ export default function LoginPage() {
             <p className="text-muted-foreground mt-2">Enter the Arena</p>
           </div>
 
-          <div className="backdrop-blur-xl bg-card border border-primary/20 rounded-3xl p-8 shadow-2xl shadow-cyan-500/10">
-            <h2 className="text-2xl font-bold text-foreground mb-6 font-orbitron">Welcome Back</h2>
+          <div className="backdrop-blur-xl bg-card border border-primary/20 rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-2xl shadow-cyan-500/10">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-5 sm:mb-6 font-orbitron">Welcome Back</h2>
 
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-2">
@@ -175,10 +175,10 @@ export default function LoginPage() {
           
           {/* Social Login */}
           <div className="mt-6 text-center">
-             <p className="text-muted-foreground text-sm mb-4">Or continue with</p>
-             <div className="flex gap-4 justify-center">
-               <GoogleSignInButton className="flex-1" label="Google" />
-               <Button variant="outline" className="flex-1 border-border bg-card text-foreground hover:bg-accent hover:border-primary/50">Discord</Button>
+             <p className="text-muted-foreground text-sm mb-3 sm:mb-4">Or continue with</p>
+             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
+               <GoogleSignInButton className="flex-1 min-h-[44px]" label="Google" />
+               <Button variant="outline" className="flex-1 min-h-[44px] border-border bg-card text-foreground hover:bg-accent hover:border-primary/50">Discord</Button>
              </div>
           </div>
         </div>

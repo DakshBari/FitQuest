@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect, useCallback } from "react"
-import { Send, Mic, MicOff, Volume2, VolumeX, MessageSquare, Clock, Trash2, Sparkles, Zap, Brain, Plus, User } from "lucide-react"
+import { Send, Mic, MicOff, Volume2, VolumeX, MessageSquare, Clock, Trash2, Sparkles, Zap, Brain, Plus, User, X } from "lucide-react"
 import { aiCoachService, type Message, type ChatSession } from "@/services/aiCoachService"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
@@ -290,6 +290,7 @@ export default function AICoachPage() {
   const [authError,        setAuthError]        = useState<string | null>(null)
   const [typingIdx,        setTypingIdx]        = useState<number | null>(null)
   const [displayedContent, setDisplayedContent] = useState("")
+  const [showHistorySheet, setShowHistorySheet] = useState(false)
 
   const recognitionRef  = useRef<SpeechRecognition | null>(null)
   const synthRef        = useRef<SpeechSynthesis | null>(null)
@@ -413,8 +414,8 @@ export default function AICoachPage() {
   const atLimit = currentMessages.length >= 20
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col overflow-hidden bg-background">
-      <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 flex-1 flex flex-col pt-8 pb-8 min-h-0">
+    <div className="h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] lg:h-[calc(100vh-4rem)] flex flex-col overflow-hidden bg-background">
+      <div className="w-full max-w-7xl mx-auto px-3 sm:px-8 lg:px-20 flex-1 flex flex-col pt-3 sm:pt-6 lg:pt-8 pb-2 sm:pb-6 lg:pb-8 min-h-0">
 
       {/* ── Alerts ─────────────────────────────────────── */}
       {aiStatus === "offline" && (
@@ -439,16 +440,16 @@ export default function AICoachPage() {
       )}
 
       {/* ── Main grid ──────────────────────────────────── */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-5 min-h-0" style={{ minHeight: 560 }}>
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 sm:gap-5 min-h-0">
 
         {/* ── Chat panel ─────────────────────────────── */}
-        <div className="flex flex-col min-h-0 rounded-3xl border border-border/50 bg-card overflow-hidden relative">
+        <div className="flex flex-col min-h-0 rounded-2xl sm:rounded-3xl border border-border/50 bg-card overflow-hidden relative">
 
           {/* Sonar rings — live ambient element */}
           <SonarRings />
 
           {/* Chat header */}
-          <div className="flex-shrink-0 px-5 py-4 border-b border-border/50 flex items-center justify-between relative z-10">
+          <div className="flex-shrink-0 px-3.5 sm:px-5 py-3 sm:py-4 border-b border-border/50 flex items-center justify-between gap-2 relative z-10">
             <div className="flex items-center gap-3">
               {/* Avatar with status */}
               <div className="relative">
@@ -470,25 +471,33 @@ export default function AICoachPage() {
             </div>
 
             {/* Output controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowHistorySheet(true)}
+                className="lg:hidden flex items-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-xl border border-border/50 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-all"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                History
+              </button>
               <button
                 onClick={() => setIsVoiceEnabled(v => !v)}
                 className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-medium transition-all",
+                  "flex items-center gap-1.5 min-h-[40px] lg:min-h-0 px-2.5 py-1.5 rounded-xl border text-[11px] font-medium transition-all",
                   isVoiceEnabled
                     ? "bg-violet-500/10 border-violet-500/30 text-violet-500"
                     : "border-border/50 text-muted-foreground hover:text-foreground"
                 )}
               >
-                {isVoiceEnabled ? <Volume2 className="w-3 h-3" /> : <VolumeX className="w-3 h-3" />}
-                Voice
+                {isVoiceEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">Voice</span>
               </button>
             </div>
           </div>
 
           {/* Limit warning */}
           {currentMessages.length >= 19 && (
-            <div className="flex-shrink-0 px-5 py-2 bg-amber-500/8 border-b border-amber-500/20 flex items-center gap-2">
+            <div className="flex-shrink-0 px-4 sm:px-5 py-2 bg-amber-500/8 border-b border-amber-500/20 flex items-center gap-2">
               <Zap className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
               <p className="text-xs text-amber-600 dark:text-amber-400">Chat limit reached. Start a new conversation to continue.</p>
             </div>
@@ -496,7 +505,7 @@ export default function AICoachPage() {
 
           {/* Messages */}
           <div className="flex-1 min-h-0 relative z-10">
-            <div className="absolute inset-0 overflow-y-auto px-6 py-6 flex flex-col gap-5">
+            <div className="absolute inset-0 overflow-y-auto px-3.5 sm:px-6 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5">
               {currentMessages.map((msg, i) => (
                 <Bubble
                   key={i}
@@ -521,15 +530,15 @@ export default function AICoachPage() {
 
           {/* Quick prompts */}
           {currentMessages.length === 1 && (
-            <div className="flex-shrink-0 px-6 py-4 border-t border-border/40 bg-muted/5 relative z-10">
+            <div className="flex-shrink-0 px-3.5 sm:px-6 py-3 sm:py-4 border-t border-border/40 bg-muted/5 relative z-10">
               <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/50 mb-2">Suggested</p>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5">
                 {quickPrompts.map((p, i) => (
                   <button
                     key={i}
                     onClick={() => { setMessage(p); inputRef.current?.focus() }}
                     disabled={atLimit}
-                    className="text-[11px] font-medium px-3 py-1.5 rounded-xl border border-border/50 text-muted-foreground hover:text-foreground hover:border-violet-500/30 hover:bg-violet-500/5 transition-all"
+                    className="text-xs sm:text-[11px] font-medium px-3 py-2 sm:py-1.5 rounded-xl border border-border/50 text-muted-foreground hover:text-foreground hover:border-violet-500/30 hover:bg-violet-500/5 transition-all whitespace-nowrap shrink-0"
                   >
                     {p}
                   </button>
@@ -539,13 +548,14 @@ export default function AICoachPage() {
           )}
 
           {/* Input */}
-          <div className="flex-shrink-0 px-5 py-5 border-t border-border/40 bg-card relative z-10">
+          <div className="flex-shrink-0 px-3 sm:px-5 py-3 sm:py-5 border-t border-border/40 bg-card relative z-10">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => isListening ? recognitionRef.current?.stop() : (setIsListening(true), recognitionRef.current?.start())}
                 disabled={atLimit}
+                aria-label={isListening ? "Stop voice input" : "Start voice input"}
                 className={cn(
-                  "w-9 h-9 rounded-xl flex items-center justify-center border transition-all flex-shrink-0",
+                  "w-11 h-11 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center border transition-all flex-shrink-0",
                   isListening
                     ? "bg-red-500/10 border-red-500/30 text-red-500"
                     : "border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted/30"
@@ -561,29 +571,30 @@ export default function AICoachPage() {
                 onChange={e => setMessage(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && handleSend()}
                 disabled={isLoading || atLimit}
-                placeholder={atLimit ? "Start a new chat to continue…" : "Ask me anything about your fitness…"}
-                className="flex-1 h-9 rounded-xl border border-border/50 bg-muted/10 px-3 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-violet-500/40 focus:border-violet-500/40 transition-colors"
+                placeholder={atLimit ? "Start a new chat to continue…" : "Ask about training or meals…"}
+                className="flex-1 h-11 sm:h-9 rounded-xl border border-border/50 bg-muted/10 px-3.5 sm:px-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-violet-500/40 focus:border-violet-500/40 transition-colors min-w-0"
               />
 
               <button
                 onClick={handleSend}
                 disabled={isLoading || !message.trim() || atLimit}
+                aria-label="Send message"
                 className={cn(
-                  "w-9 h-9 rounded-xl flex items-center justify-center transition-all flex-shrink-0",
+                  "w-11 h-11 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-all flex-shrink-0",
                   !isLoading && message.trim() && !atLimit
                     ? "text-white shadow-sm"
                     : "bg-muted/20 text-muted-foreground/30 cursor-not-allowed"
                 )}
                 style={!isLoading && message.trim() && !atLimit ? { background: PURPLE } : {}}
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               </button>
             </div>
           </div>
         </div>
 
-        {/* ── Chat history sidebar ────────────────────── */}
-        <div className="flex flex-col min-h-0 rounded-3xl border border-border/50 bg-card overflow-hidden relative">
+        {/* ── Chat history sidebar (desktop) ─────────────── */}
+        <div className="hidden lg:flex flex-col min-h-0 rounded-3xl border border-border/50 bg-card overflow-hidden relative">
 
           {/* Particle field — sidebar ambient element */}
           <ParticleField />
@@ -658,6 +669,86 @@ export default function AICoachPage() {
           </div>
         </div>
       </div>
+
+      {/* ── Mobile History Bottom Sheet ─────────────────── */}
+      {showHistorySheet && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Conversation history"
+        >
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+            onClick={() => setShowHistorySheet(false)}
+          />
+          <div className="relative z-10 max-h-[75dvh] flex flex-col rounded-t-3xl border-t border-border bg-card shadow-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="mx-auto mt-2.5 mb-2 h-1.5 w-10 rounded-full bg-muted-foreground/30" />
+            <div className="px-4 py-2 border-b border-border/50 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-muted-foreground" />
+                <h3 className="text-base font-semibold text-foreground">History</h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { createNewSession(); setShowHistorySheet(false) }}
+                  className="flex items-center gap-1 min-h-[40px] px-3 rounded-xl border border-border/60 text-xs font-semibold text-foreground hover:bg-muted/40"
+                >
+                  <Plus className="w-3.5 h-3.5" /> New
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowHistorySheet(false)}
+                  aria-label="Close history"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/40"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
+              {chatSessions.length === 0 ? (
+                <div className="py-12 text-center">
+                  <MessageSquare className="w-6 h-6 mx-auto mb-2 text-muted-foreground/30" />
+                  <p className="text-sm text-muted-foreground">No history yet</p>
+                </div>
+              ) : (
+                chatSessions.map(s => (
+                  <div
+                    key={s._id}
+                    onClick={() => { loadSession(s); setShowHistorySheet(false) }}
+                    className={cn(
+                      "flex items-start justify-between gap-2 p-3.5 rounded-2xl border cursor-pointer transition-colors",
+                      currentSessionId === s._id
+                        ? "border-violet-500/40 bg-violet-500/10"
+                        : "border-border/50 hover:bg-muted/20"
+                    )}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-foreground truncate">{s.title}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                        {s.messages[s.messages.length - 1]?.content || "No messages"}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground/60 mt-1">
+                        {fmtRelative(s.lastActivity)} · {s.messages.length} msg
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Delete session"
+                      onClick={e => { e.stopPropagation(); deleteSession(s._id) }}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       </div>
     </div>
   )

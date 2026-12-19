@@ -476,7 +476,7 @@ export function MealHistory({ goals, onToggleFavorite }: MealHistoryProps) {
                   {isExp && (
                     <div className="border-t border-border/40 px-4 pb-4 pt-3 space-y-3">
                       {/* Summary tiles */}
-                      <div className="grid grid-cols-4 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {[
                           { label: "Calories", val: `${entry.totalCalories || 0}`, unit: "kcal", color: "#f97316" },
                           { label: "Protein",  val: `${Math.round(entry.totalProtein || 0)}`, unit: "g", color: "#ef4444" },

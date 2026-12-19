@@ -381,10 +381,10 @@ export default function KitchenPage() {
         />
       )}
 
-      <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 flex-1 flex flex-col">
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-20 flex-1 flex flex-col">
         {/* Show AI Suggestions or Normal Content */}
         {showAISuggestions ? (
-          <div className="flex-1 pb-8 pt-8">
+          <div className="flex-1 pb-8 pt-4 sm:pt-8">
             <AISuggestions 
               onBack={() => setShowAISuggestions(false)}
               profile={profile}
@@ -433,7 +433,7 @@ export default function KitchenPage() {
             <div className="flex-1 pb-8">
         {/* Tabs */}
         <Tabs defaultValue="meal" className="w-full">
-          <TabsList className="bg-card/80 backdrop-blur-xl border border-border/50 p-1 rounded-2xl w-full md:w-auto shadow-lg shadow-black/5 mb-6">
+          <TabsList className="bg-card/80 backdrop-blur-xl border border-border/50 p-1 rounded-2xl w-full md:w-auto flex justify-start overflow-x-auto no-scrollbar shadow-lg shadow-black/5 mb-5 sm:mb-6 h-auto">
             <ThemedTabsTrigger value="meal" icon={Utensils}>
               Meal
             </ThemedTabsTrigger>
@@ -449,10 +449,10 @@ export default function KitchenPage() {
           <TabsContent value="meal" className="mt-0">
             {/* Daily/Weekly Toggle for Meal Tab */}
             {/* Daily/Weekly Toggle */}
-            <div className="flex gap-2 w-fit mb-6">
+            <div className="flex gap-2 w-full sm:w-fit mb-5 sm:mb-6">
               <Button
                 onClick={() => setViewMode('daily')}
-                className={`font-semibold text-xs px-6 py-2.5 rounded-xl transition-all duration-300 ${
+                className={`flex-1 sm:flex-none min-h-[44px] font-semibold text-xs px-6 py-2.5 rounded-xl transition-all duration-300 ${
                   viewMode === 'daily'
                     ? "bg-gradient-to-r from-violet-500 to-purple-500 text-white shadow-lg shadow-violet-500/25 border-0"
                     : "border border-border/60 text-muted-foreground hover:text-foreground bg-card/80 hover:bg-violet-500/10 hover:border-violet-500/30"
@@ -461,7 +461,7 @@ export default function KitchenPage() {
               >TODAY</Button>
               <Button
                 onClick={() => setViewMode('weekly')}
-                className={`font-semibold text-xs px-6 py-2.5 rounded-xl transition-all duration-300 ${
+                className={`flex-1 sm:flex-none min-h-[44px] font-semibold text-xs px-6 py-2.5 rounded-xl transition-all duration-300 ${
                   viewMode === 'weekly'
                     ? "bg-gradient-to-r from-violet-500 to-purple-500 text-white shadow-lg shadow-violet-500/25 border-0"
                     : "border border-border/60 text-muted-foreground hover:text-foreground bg-card/80 hover:bg-violet-500/10 hover:border-violet-500/30"
@@ -480,18 +480,18 @@ export default function KitchenPage() {
                   onToggleFavorite={(id, fav) => handleToggleFavorite(id, fav)} // Pass toggle handler
                 />
 
-                <div className="bg-card/80 backdrop-blur-xl border border-border rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
-                  <div className="p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-3xl">
-                    <div className="flex justify-between items-center">
-                      <h2 className="text-2xl font-bold text-foreground font-inter tracking-tight">
+                <div className="bg-card/80 backdrop-blur-xl border border-border rounded-2xl sm:rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
+                  <div className="p-4 sm:p-6 lg:p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-2xl sm:rounded-t-3xl">
+                    <div className="flex flex-wrap justify-between items-center gap-3">
+                      <h2 className="text-xl sm:text-2xl font-bold text-foreground font-inter tracking-tight">
                         {viewMode === 'daily' ? "Today's Log" : "Weekly Overview"}
                       </h2>
                       {viewMode === 'daily' && (
                         <Button 
                           onClick={() => setIsAddMealOpen(true)} 
-                          className="bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white border-0 shadow-xl shadow-violet-500/30 rounded-xl font-semibold text-sm transition-all duration-300 hover:shadow-2xl hover:shadow-violet-500/40 ring-1 ring-violet-400/20 px-6 py-3"
+                          className="min-h-[44px] bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-600 hover:to-purple-600 text-white border-0 shadow-xl shadow-violet-500/30 rounded-xl font-semibold text-sm transition-all duration-300 hover:shadow-2xl hover:shadow-violet-500/40 ring-1 ring-violet-400/20 px-4 sm:px-6 py-2.5 sm:py-3"
                         >
-                          <Plus className="h-4 w-4 mr-2"/> Add Meal
+                          <Plus className="h-4 w-4 mr-1.5 sm:mr-2"/> Add Meal
                         </Button>
                       )}
                     </div>
@@ -578,7 +578,7 @@ export default function KitchenPage() {
                               </div>
                           </div>
                         ) : weeklyMeals && weeklyTotals && weeklyGoals ? (
-                          <div className="p-8">
+                          <div className="p-4 sm:p-8">
                             <WeeklyMealCard 
                               weeklyMeals={weeklyMeals}
                               weeklyTotals={weeklyTotals}
@@ -586,7 +586,7 @@ export default function KitchenPage() {
                             />
                           </div>
                         ) : (
-                          <div className="h-72 flex flex-col items-center justify-center text-muted-foreground bg-gradient-to-br from-violet-500/5 to-purple-500/5 m-8 rounded-3xl border border-violet-500/20 ring-1 ring-violet-500/10">
+                          <div className="h-72 flex flex-col items-center justify-center text-muted-foreground bg-gradient-to-br from-violet-500/5 to-purple-500/5 m-4 sm:m-8 rounded-3xl border border-violet-500/20 ring-1 ring-violet-500/10">
                               <BarChart3 className="h-20 w-20 mb-6 opacity-40 text-violet-400" />
                               <p className="text-lg mb-3 font-semibold text-foreground">No weekly data available.</p>
                           </div>
@@ -631,12 +631,12 @@ export default function KitchenPage() {
 
           {/* History Tab Content */}
           <TabsContent value="history" className="mt-0">
-            <div className="bg-card/80 backdrop-blur-xl border border-border rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
-              <div className="p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-3xl">
-                <h2 className="text-2xl font-bold text-foreground font-inter tracking-tight">Meal History</h2>
-                <p className="text-base text-muted-foreground mt-2">Track your nutrition journey</p>
+            <div className="bg-card/80 backdrop-blur-xl border border-border rounded-2xl sm:rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
+              <div className="p-4 sm:p-6 lg:p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-2xl sm:rounded-t-3xl">
+                <h2 className="text-xl sm:text-2xl font-bold text-foreground font-inter tracking-tight">Meal History</h2>
+                <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">Track your nutrition journey</p>
               </div>
-              <div className="p-8">
+              <div className="p-4 sm:p-6 lg:p-8">
                 <MealHistory 
                   goals={goals}
                   onToggleFavorite={handleToggleFavorite}
@@ -647,12 +647,12 @@ export default function KitchenPage() {
 
           {/* Analytics Tab Content */}
           <TabsContent value="analytics" className="mt-0">
-            <div className="bg-card/80 backdrop-blur-xl border border-border rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
-              <div className="p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-3xl">
-                <h2 className="text-2xl font-bold text-foreground font-inter tracking-tight">Nutrition Analytics</h2>
-                <p className="text-base text-muted-foreground mt-2">Insights and trends</p>
+            <div className="bg-card/80 backdrop-blur-xl border border-border rounded-2xl sm:rounded-3xl shadow-2xl shadow-primary/5 ring-1 ring-border/30">
+              <div className="p-4 sm:p-6 lg:p-8 border-b border-border bg-gradient-to-r from-violet-500/10 via-transparent to-purple-500/10 rounded-t-2xl sm:rounded-t-3xl">
+                <h2 className="text-xl sm:text-2xl font-bold text-foreground font-inter tracking-tight">Nutrition Analytics</h2>
+                <p className="text-sm sm:text-base text-muted-foreground mt-1 sm:mt-2">Insights and trends</p>
               </div>
-              <div className="p-8">
+              <div className="p-4 sm:p-6 lg:p-8">
                 <MealAnalytics 
                   goals={goals}
                   profile={profile}

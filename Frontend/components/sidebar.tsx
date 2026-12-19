@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useSidebar } from "@/components/sidebar-context"
 import { getThemeClasses } from "@/lib/pageThemes"
+import { MobileBottomNav } from "@/components/mobile-bottom-nav"
 
 const menuItems = [
   { name: "Dashboard", icon: LayoutGrid, href: "/dashboard" },
@@ -25,9 +26,10 @@ export function Sidebar() {
   const themeClasses = getThemeClasses(pathname)
 
   return (
+    <>
     <aside
       className={cn(
-        "fixed left-0 top-16 h-[calc(100vh-4rem)] bg-[hsl(var(--sidebar))]/95 backdrop-blur-xl border-r border-[hsl(var(--sidebar-border))] transition-all duration-300 z-40",
+        "hidden lg:block fixed left-0 top-16 h-[calc(100vh-4rem)] bg-[hsl(var(--sidebar))]/95 backdrop-blur-xl border-r border-[hsl(var(--sidebar-border))] transition-all duration-300 z-40",
         collapsed ? "w-16" : "w-64",
       )}
     >
@@ -97,5 +99,7 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
+    <MobileBottomNav />
+    </>
   )
 }

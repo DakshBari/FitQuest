@@ -45,38 +45,65 @@ export function Header() {
     logout()
   }
 
+  const pageTitle =
+    pathname === '/kitchen' ? 'Kitchen' :
+    pathname === '/arena' ? 'Arena' :
+    pathname === '/sanctuary' ? 'Sanctuary' :
+    pathname === '/ai-coach' ? 'AI Coach' :
+    pathname === '/dashboard' ? 'Dashboard' :
+    pathname === '/world-map' ? 'World Map' :
+    pathname === '/guilds' ? 'Guilds' :
+    pathname === '/settings' ? 'Settings' : ''
+
   return (
-    <header className="fixed top-0 left-0 right-0 h-16 bg-background/95 backdrop-blur-xl border-b border-border z-50 px-4 transition-all duration-300">
-      <div className="flex items-center justify-between h-full">
+    <header className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-xl border-b border-border pt-[env(safe-area-inset-top)] transition-all duration-300">
+      <div className="flex items-center justify-between h-14 lg:h-16 px-3 sm:px-4 gap-2">
         {/* Left Side */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => setCollapsed(!collapsed)}
-            className={cn("text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-300", themeClasses.hoverItem)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={cn("hidden lg:inline-flex text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-300", themeClasses.hoverItem)}
           >
             {collapsed ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
           </Button>
 
-          <Link href="/dashboard" className="hidden sm:flex items-center shrink-0" aria-label="FitQuest Dashboard">
+          <Link href="/dashboard" className="flex items-center shrink-0 min-h-[44px] px-1" aria-label="FitQuest Dashboard">
             <img
               src="/assets/aistudio/fitquest-logo-light.png"
               alt="FitQuest"
-              className="h-6 w-auto dark:hidden"
+              className="h-6 w-auto hidden sm:block dark:hidden"
             />
             <img
               src="/assets/aistudio/fitquest-logo.png"
               alt="FitQuest"
-              className="h-6 w-auto hidden dark:block"
+              className="h-6 w-auto hidden sm:dark:block"
             />
+            <div className="flex sm:hidden h-8 w-8 items-center justify-center rounded-lg bg-[#090D16] p-1">
+              <img
+                src="/assets/aistudio/fitquest-icon.png"
+                alt="FitQuest"
+                className="h-full w-full object-contain"
+              />
+            </div>
           </Link>
+
+          {pageTitle && (
+            <span
+              className={cn("sm:hidden text-base font-semibold truncate", themeClasses.theme.primary)}
+              style={themeClasses.textGradientStyle || undefined}
+            >
+              {pageTitle}
+            </span>
+          )}
           
           <div className="relative hidden md:block">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search workouts, meals..."
-              className="pl-10 w-80 bg-muted/50 border-border/50 focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
+              className="pl-10 w-64 lg:w-80 bg-muted/50 border-border/50 focus:border-primary/50 focus:ring-1 focus:ring-primary/20"
             />
           </div>
         </div>
@@ -99,26 +126,19 @@ export function Header() {
         </div>
 
         {/* Right Side */}
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden text-muted-foreground hover:text-foreground hover:bg-accent"
-          >
-            <Search className="h-5 w-5" />
-          </Button>
-
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Notifications (Hide if not logged in) */}
           {isAuthenticated && (
             <Button
               variant="ghost"
               size="icon"
-              className={cn("relative text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-300", themeClasses.hoverItem)}
+              aria-label="Notifications"
+              className={cn("relative h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-300", themeClasses.hoverItem)}
             >
               <Bell className="h-5 w-5" />
               {notifications > 0 && (
                 <span 
-                  className={cn("absolute -top-1 -right-1 h-5 w-5 rounded-full text-xs font-bold text-white flex items-center justify-center shadow-lg", themeClasses.buttonGradient)}
+                  className={cn("absolute top-0.5 right-0.5 h-4 min-w-[16px] px-1 rounded-full text-[10px] font-bold text-white flex items-center justify-center shadow-lg", themeClasses.buttonGradient)}
                   style={themeClasses.buttonGradientStyle || undefined}
                 >
                   {notifications > 9 ? '9+' : notifications}
@@ -131,8 +151,9 @@ export function Header() {
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Toggle theme"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-300"
+            className="h-10 w-10 sm:h-9 sm:w-9 text-muted-foreground hover:text-foreground hover:bg-accent transition-all duration-300"
           >
             <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
             <Moon className="absolute h-5 w-5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
@@ -143,8 +164,8 @@ export function Header() {
             // Logged In -> Show Dropdown
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="relative focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full">
-                  <Avatar className={cn("h-9 w-9 border-2 cursor-pointer hover:border-primary transition-all duration-300", `border-${themeClasses.theme.primary?.replace('text-', '') || 'primary'}/50`)}>
+                <button className="relative flex h-10 w-10 items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-full">
+                  <Avatar className={cn("h-8 w-8 sm:h-9 sm:w-9 border-2 cursor-pointer hover:border-primary transition-all duration-300", `border-${themeClasses.theme.primary?.replace('text-', '') || 'primary'}/50`)}>
                     {user?.avatar ? (
                       <AvatarImage
                         src={user.avatar}

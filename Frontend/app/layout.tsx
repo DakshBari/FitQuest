@@ -1,5 +1,5 @@
 import type React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono, Orbitron } from "next/font/google"
 import { Providers } from "./providers"
 import { Toaster } from "@/components/ui/sonner"
@@ -8,6 +8,12 @@ import "./globals.css"
 const _geist = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
 const _orbitron = Orbitron({ subsets: ["latin"], variable: "--font-orbitron" })
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+}
 
 export const metadata: Metadata = {
   title: "FitQuest — Workouts, Nutrition & Territory Tracking",

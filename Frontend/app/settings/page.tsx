@@ -181,7 +181,7 @@ export default function SettingsPage() {
   return (
     <ProtectedLayout>
       <div className="min-h-screen flex flex-col bg-background">
-        <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 flex-1 flex flex-col pt-4 pb-8 space-y-6">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-20 flex-1 flex flex-col pt-2 sm:pt-4 pb-8 space-y-5 sm:space-y-6">
           <PageHeader 
             className="px-0"
             title="Settings"
@@ -197,12 +197,12 @@ export default function SettingsPage() {
           </div>
         ) : (
         <>
-        <form onSubmit={handleSaveProfile} className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form onSubmit={handleSaveProfile} className="space-y-5 sm:space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
             {/* Left Column - Main Details */}
-            <div className="lg:col-span-7 space-y-6">
+            <div className="lg:col-span-7 space-y-5 sm:space-y-6">
               {/* Profile Card */}
-              <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-6 rounded-3xl relative overflow-hidden">
+              <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-4 sm:p-6 rounded-2xl sm:rounded-3xl relative overflow-hidden">
                 <div className="flex items-center gap-3 mb-6 relative z-10">
                   <div className="w-9 h-9 rounded-xl bg-[#7F22FE]/10 border border-[#7F22FE]/20 flex items-center justify-center">
                     <User className="h-4 w-4 text-[#7F22FE]" />
@@ -268,7 +268,7 @@ export default function SettingsPage() {
               </Card>
 
               {/* Goals Card */}
-              <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-6 rounded-3xl relative overflow-hidden">
+              <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-4 sm:p-6 rounded-2xl sm:rounded-3xl relative overflow-hidden">
                 <div className="flex items-center gap-3 mb-6 relative z-10">
                   <div className="w-9 h-9 rounded-xl bg-[#7F22FE]/10 border border-[#7F22FE]/20 flex items-center justify-center">
                     <Dumbbell className="h-4 w-4 text-[#7F22FE]" />
@@ -351,7 +351,7 @@ export default function SettingsPage() {
             {/* Right Column - Secondary Settings */}
             <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-20 lg:self-start">
               {/* Preferences Card */}
-              <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-6 rounded-3xl relative overflow-hidden">
+              <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-4 sm:p-6 rounded-2xl sm:rounded-3xl relative overflow-hidden">
                 <div className="flex items-center gap-3 mb-6 relative z-10">
                   <div className="w-9 h-9 rounded-xl bg-[#7F22FE]/10 border border-[#7F22FE]/20 flex items-center justify-center">
                     <Sparkles className="h-4 w-4 text-[#7F22FE]" />
@@ -430,7 +430,7 @@ export default function SettingsPage() {
               </Card>
 
               {/* Privacy Card */}
-              <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-6 rounded-3xl relative overflow-hidden">
+              <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-4 sm:p-6 rounded-2xl sm:rounded-3xl relative overflow-hidden">
                 <div className="flex items-center gap-3 mb-6 relative z-10">
                   <div className="w-9 h-9 rounded-xl bg-[#7F22FE]/10 border border-[#7F22FE]/20 flex items-center justify-center">
                     <Shield className="h-4 w-4 text-[#7F22FE]" />
@@ -494,7 +494,7 @@ export default function SettingsPage() {
         {/* Change Password Card */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-0">
           <div className="lg:col-span-7">
-            <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-6 rounded-3xl relative overflow-hidden">
+            <Card className="bg-card/70 border-border/50 backdrop-blur-xl p-4 sm:p-6 rounded-2xl sm:rounded-3xl relative overflow-hidden">
               <div className="flex items-center gap-3 mb-6 relative z-10">
                 <div className="w-9 h-9 rounded-xl bg-[#7F22FE]/10 border border-[#7F22FE]/20 flex items-center justify-center">
                   <Lock className="h-4 w-4 text-[#7F22FE]" />

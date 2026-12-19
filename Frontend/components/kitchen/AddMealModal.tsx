@@ -124,23 +124,28 @@ export function AddMealModal({ isOpen, onClose, onAdd }: AddMealModalProps) {
     if (!isOpen) return null
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-            <Card className="w-full max-w-md p-6 border-border bg-background shadow-2xl relative animate-in zoom-in-95 duration-200">
-                <button onClick={onClose} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+            <Card className="w-full sm:max-w-md max-h-[90dvh] overflow-y-auto p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 rounded-t-3xl sm:rounded-2xl border-border bg-background shadow-2xl relative animate-in zoom-in-95 duration-200">
+                <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/30 sm:hidden" />
+                <button
+                    onClick={onClose}
+                    aria-label="Close modal"
+                    className="absolute top-3.5 right-3.5 flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                >
                     <X className="w-5 h-5" />
                 </button>
 
-                <div className="mb-6">
+                <div className="mb-5 pr-10">
                     <h2 className="text-xl font-bold text-foreground">Log New Meal</h2>
                     <p className="text-sm text-muted-foreground">Choose auto-analysis or manual entry.</p>
                 </div>
 
                 {/* Mode Toggle */}
-                <div className="flex gap-2 mb-6 p-1 bg-muted/30 rounded-lg">
+                <div className="flex gap-2 mb-5 p-1 bg-muted/30 rounded-xl">
                     <button
                         type="button"
                         onClick={() => setMode('auto')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                        className={`flex-1 min-h-[44px] flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-sm font-medium transition-all ${
                             mode === 'auto'
                                 ? 'bg-gradient-to-r from-violet-500 to-purple-500 text-white shadow-lg'
                                 : 'text-muted-foreground hover:text-foreground'
@@ -152,7 +157,7 @@ export function AddMealModal({ isOpen, onClose, onAdd }: AddMealModalProps) {
                     <button
                         type="button"
                         onClick={() => setMode('manual')}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                        className={`flex-1 min-h-[44px] flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-sm font-medium transition-all ${
                             mode === 'manual'
                                 ? 'bg-gradient-to-r from-violet-500 to-purple-500 text-white shadow-lg'
                                 : 'text-muted-foreground hover:text-foreground'

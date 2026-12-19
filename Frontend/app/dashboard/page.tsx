@@ -294,51 +294,51 @@ export default function DashboardPage() {
         {/* ── Noise Texture Overlay (Dark Mode Only) ── */}
         <div className="pointer-events-none fixed inset-0 dark:opacity-[0.015] opacity-0 bg-[url('/noise.png')] z-0" />
 
-        <div className="relative z-10 p-5 md:p-7 space-y-6 max-w-[1600px] mx-auto">
+        <div className="relative z-10 p-4 sm:p-5 md:p-7 space-y-4 sm:space-y-6 max-w-[1600px] mx-auto">
 
           {/* ════════════════════════════════════════
               HERO HEADER
           ════════════════════════════════════════ */}
-          <div className="relative overflow-hidden rounded-3xl border border-border/50 bg-card/95 p-6 md:p-8 shadow-xl shadow-black/5">
+          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border/50 bg-card/95 p-4 sm:p-6 md:p-8 shadow-xl shadow-black/5">
             {/* Gradient blobs */}
             <div className="absolute -top-12 -right-12 w-64 h-64 rounded-full bg-gradient-to-br from-emerald-500/15 to-teal-400/5 blur-3xl pointer-events-none" />
             <div className="absolute -bottom-8 -left-8 w-48 h-48 rounded-full bg-gradient-to-tr from-violet-500/10 to-purple-400/5 blur-3xl pointer-events-none" />
 
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 relative">
               {/* Left: welcome */}
-              <div className="space-y-1">
+              <div className="space-y-1 min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground flex items-center gap-2">
                   <span className="inline-block w-4 h-px bg-muted-foreground/50" />
                   {greeting}
                 </p>
-                <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground tracking-tight">
                   Welcome back, <span className="text-emerald-500">{userName}</span>
                 </h1>
-                <p className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
-                  <Calendar className="h-3.5 w-3.5" />
+                <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-2 mt-1">
+                  <Calendar className="h-3.5 w-3.5 shrink-0" />
                   {dateStr}
                 </p>
                 {/* Rotating motivational line */}
-                <p key={motiveLine} className="text-sm text-muted-foreground italic pt-1 animate-in" style={{ animationDuration: "0.5s" }}>
+                <p key={motiveLine} className="text-xs sm:text-sm text-muted-foreground italic pt-1 animate-in" style={{ animationDuration: "0.5s" }}>
                   {MOTIVES[motiveLine]}
                 </p>
               </div>
 
               {/* Right: live clock + quick stats */}
-              <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2 sm:gap-3 flex-wrap w-full md:w-auto">
                 {/* Live Clock */}
-                <div className="px-4 py-2.5 rounded-2xl bg-muted/50 border border-border/50 text-sm font-semibold text-foreground flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                <div className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-muted/50 border border-border/50 text-xs sm:text-sm font-semibold text-foreground flex items-center gap-1.5 sm:gap-2 tabular-nums">
+                  <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <LiveClock />
                 </div>
                 {/* Cal badge */}
-                <div className="px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-sm font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
-                  <Flame className="h-3.5 w-3.5" />
+                <div className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 sm:gap-2 tabular-nums">
+                  <Flame className="h-3.5 w-3.5 shrink-0" />
                   {calPct}% Cal Goal
                 </div>
                 {/* Workouts badge */}
-                <div className="px-4 py-2.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-sm font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
-                  <Dumbbell className="h-3.5 w-3.5" />
+                <div className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl bg-red-500/10 border border-red-500/20 text-xs sm:text-sm font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5 sm:gap-2 tabular-nums">
+                  <Dumbbell className="h-3.5 w-3.5 shrink-0" />
                   <AnimatedNumber value={workoutStats.totalWorkouts} /> Workouts
                 </div>
               </div>
@@ -350,7 +350,7 @@ export default function DashboardPage() {
           {/* ════════════════════════════════════════
               BENTO GRID
           ════════════════════════════════════════ */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
 
             {/* ── 1. NUTRITION ── */}
             <Card className="min-h-[360px] bg-card/95 border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-emerald-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">

@@ -343,20 +343,20 @@ export default function FriendsComponent({ onFriendsChange }: FriendsComponentPr
 
   return (
     <>
-      <Card className="bg-card border border-border p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold text-foreground flex items-center gap-2">
-            <Users className="h-5 w-5 text-[#8b5cf6]" />
+      <Card className="bg-card border border-border p-4 sm:p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-6">
+          <h2 className="text-lg sm:text-xl font-semibold text-foreground flex items-center gap-2">
+            <Users className="h-5 w-5 text-[#8b5cf6] shrink-0" />
             Friends ({friends.length})
           </h2>
-          <div className="flex items-center gap-4">
-            <div className="relative w-64 md:w-80">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-4 w-full md:w-auto">
+            <div className="relative w-full md:w-80">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search friends..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 border-border focus:border-[#8b5cf6] focus:ring-[#8b5cf6]/20"
+                className="pl-10 h-11 sm:h-10 border-border focus:border-[#8b5cf6] focus:ring-[#8b5cf6]/20"
               />
             </div>
 
@@ -367,7 +367,7 @@ export default function FriendsComponent({ onFriendsChange }: FriendsComponentPr
               <DialogTrigger asChild>
                 <Button 
                   variant="outline"
-                  className="border-[#8b5cf6]/30 text-[#8b5cf6] hover:bg-[#8b5cf6]/10 font-medium relative"
+                  className="min-h-[44px] sm:min-h-0 border-[#8b5cf6]/30 text-[#8b5cf6] hover:bg-[#8b5cf6]/10 font-medium relative whitespace-nowrap shrink-0"
                 >
                   <Inbox className="h-4 w-4 mr-2" />
                   Requests

@@ -22,9 +22,9 @@ const dmSans = DM_Sans({
 
 function LandingFooter() {
   return (
-    <footer className="border-t border-white/[0.07] bg-[#090D16] px-6 py-10">
-      <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-6">
-        <Link href="/" className="inline-flex items-center shrink-0">
+    <footer className="border-t border-white/[0.07] bg-[#090D16] px-4 sm:px-6 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6">
+        <Link href="/" className="inline-flex items-center shrink-0 min-h-[40px]">
           <img
             src="/assets/aistudio/fitquest-logo.png"
             alt="FitQuest"
@@ -32,12 +32,12 @@ function LandingFooter() {
           />
         </Link>
 
-        <nav className="flex flex-wrap items-center justify-center gap-6 text-sm text-slate-500">
-          <a href="#overview" className="hover:text-slate-300 transition-colors whitespace-nowrap">Overview</a>
-          <a href="#kitchen" className="hover:text-slate-300 transition-colors whitespace-nowrap">Kitchen</a>
-          <a href="#map" className="hover:text-slate-300 transition-colors whitespace-nowrap">World Map</a>
-          <Link href="/login" className="hover:text-slate-300 transition-colors whitespace-nowrap">Log in</Link>
-          <Link href="/signup" className="hover:text-slate-300 transition-colors whitespace-nowrap">Sign up</Link>
+        <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 text-sm text-slate-500">
+          <a href="#overview" className="hover:text-slate-300 transition-colors whitespace-nowrap py-1">Overview</a>
+          <a href="#kitchen" className="hover:text-slate-300 transition-colors whitespace-nowrap py-1">Kitchen</a>
+          <a href="#map" className="hover:text-slate-300 transition-colors whitespace-nowrap py-1">World Map</a>
+          <Link href="/login" className="hover:text-slate-300 transition-colors whitespace-nowrap py-1">Log in</Link>
+          <Link href="/signup" className="hover:text-slate-300 transition-colors whitespace-nowrap py-1">Sign up</Link>
         </nav>
 
         <p className="text-xs text-slate-600 whitespace-nowrap">

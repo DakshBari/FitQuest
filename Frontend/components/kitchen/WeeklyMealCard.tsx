@@ -57,7 +57,7 @@ export function WeeklyMealCard({ weeklyMeals, weeklyTotals, weeklyGoals }: Weekl
     <>
       {/* Weekly Summary */}
       <div className="p-4 border-b border-border/50 bg-muted/10">
-        <div className="grid grid-cols-4 gap-4 text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-center">
           <div>
             <div className="text-lg font-bold text-foreground font-mono">{weeklyTotals.calories}</div>
             <div className="text-xs text-muted-foreground">Calories</div>

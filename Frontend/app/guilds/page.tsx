@@ -28,7 +28,7 @@ export default function GuildsPage() {
   return (
     <ProtectedLayout>
       <div className="min-h-screen flex flex-col bg-background">
-        <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 lg:px-20 flex-1 flex flex-col pt-4 pb-8 space-y-6">
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-20 flex-1 flex flex-col pt-2 sm:pt-4 pb-8 space-y-5 sm:space-y-6">
           {/* Modern Header */}
           <PageHeader 
             className="px-0"

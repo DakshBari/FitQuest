@@ -160,7 +160,7 @@ function FriendArenaModal({
 
         {/* Stats strip */}
         <div className="flex-shrink-0 px-5 py-3 border-b border-border/30">
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <StatPill icon={Dumbbell}   label="Exercises" value={data.workoutCount}        color="#ef4444" />
             <StatPill icon={Layers}     label="Sets"      value={data.stats.totalSets}     color="#f97316" />
             <StatPill icon={BarChart2}  label="Volume"    value={`${data.stats.totalVolume}kg`} color="#3b82f6" />
