@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 import { ChatSession, IChatSession, IMessage } from '../models/ChatSession';
 import User from '../models/User';
 import Workout from '../models/Workout';
@@ -30,30 +30,37 @@ interface Recommendation {
 }
 
 class AICoachService {
-  public genAI: GoogleGenerativeAI | null;
+  public genAI: GoogleGenAI | null;
   public model: any;
   public isGeminiAvailable: boolean;
+  private modelName: string;
 
   constructor() {
     const apiKey = process.env.GEMINI_API_KEY;
-    
+    this.modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
     console.log('Initializing AI Coach Service...');
     console.log('GEMINI_API_KEY exists:', !!apiKey);
-    console.log('GEMINI_API_KEY length:', apiKey?.length || 0);
-    console.log('GEMINI_API_KEY starts with:', apiKey?.substring(0, 4));
-    
+
     if (!apiKey) {
-      console.warn('⚠️  GEMINI_API_KEY not found. AI Coach will not be available.');
+      console.warn('⚠️  GEMINI_API_KEY not found. AI Coach will use fallback responses.');
       this.genAI = null;
       this.model = null;
       this.isGeminiAvailable = false;
     } else {
       try {
-        const modelName = process.env.GEMINI_MODEL || 'gemini-1.5-flash';
-        this.genAI = new GoogleGenerativeAI(apiKey);
-        this.model = this.genAI.getGenerativeModel({ model: modelName });
+        this.genAI = new GoogleGenAI({ apiKey });
+        this.model = {
+          generateContent: async (prompt: string) => {
+            const res = await this.genAI!.models.generateContent({
+              model: this.modelName,
+              contents: prompt,
+            });
+            return { response: { text: () => res.text ?? '' } };
+          },
+        };
         this.isGeminiAvailable = true;
-        console.log(`✅ Gemini AI initialized successfully with ${modelName}`);
+        console.log(`✅ Gemini AI initialized successfully with ${this.modelName}`);
       } catch (error) {
         console.error('❌ Failed to initialize Gemini AI:', error);
         this.genAI = null;
@@ -301,7 +308,7 @@ Remember: You are FitQuest AI. Provide concise, actionable guidance that helps u
 
       let aiResponse: string;
 
-      if (this.isGeminiAvailable && this.model) {
+      if (this.isGeminiAvailable && this.genAI) {
         try {
           // Get user context for AI
           const userContext = await this.getUserContext(request.userId);
@@ -313,24 +320,12 @@ Remember: You are FitQuest AI. Provide concise, actionable guidance that helps u
             parts: [{ text: msg.content }]
           }));
 
-          // Start chat with Gemini
-          const chat = this.model.startChat({
-            history: [
-              {
-                role: 'user',
-                parts: [{ text: systemPrompt }]
-              },
-              {
-                role: 'model',
-                parts: [{ text: 'I understand. I am FitQuest AI, your AI fitness coach in FitQuest. I\'m here to help you achieve your fitness goals with personalized guidance. How can I assist you today?' }]
-              },
-              ...conversationHistory.slice(0, -1) // Exclude the current message
-            ]
+          const result = await this.genAI.models.generateContent({
+            model: this.modelName,
+            config: { systemInstruction: systemPrompt },
+            contents: conversationHistory
           });
-
-          // Get AI response
-          const result = await chat.sendMessage(request.message);
-          aiResponse = result.response.text();
+          aiResponse = result.text ?? this.getFallbackResponse(request.message, session);
         } catch (geminiError) {
           console.error('Gemini API call failed, falling back to local responses:', geminiError);
           aiResponse = this.getFallbackResponse(request.message, session);

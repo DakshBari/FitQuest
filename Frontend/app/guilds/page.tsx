@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useCallback } from "react"
 import { Card } from "@/components/ui/card"
 import { Sparkles } from "lucide-react"
 import { ProtectedLayout } from "@/components/layouts/ProtectedLayout"
@@ -10,10 +10,6 @@ import { FriendKitchenCard } from "@/components/guilds/FriendKitchenCard"
 import { FriendArenaCard } from "@/components/guilds/FriendArenaCard"
 import { FriendWorldMapCard } from "@/components/guilds/FriendWorldMapCard"
 
-import { getApiUrl } from "@/lib/config"
-
-const API_URL = getApiUrl()
-
 interface Friend {
   id: string
   name: string
@@ -22,39 +18,11 @@ interface Friend {
   online: boolean
 }
 
-const getHeaders = () => {
-  const token = typeof window !== "undefined" ? localStorage.getItem("token") : null
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  }
-}
-
 export default function GuildsPage() {
   const [friends, setFriends] = useState<Friend[]>([])
 
-  useEffect(() => {
-    const fetchFriends = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/guilds/friends`, { headers: getHeaders() })
-        if (!res.ok) return
-        const data = await res.json()
-        if (data.status === "success") {
-          setFriends(
-            data.friends.map((f: any) => ({
-              id: f.id,
-              name: f.name,
-              avatar: f.avatar,
-              level: f.level,
-              online: f.online || false,
-            }))
-          )
-        }
-      } catch (e) {
-        console.error("Failed to load friends for guilds page", e)
-      }
-    }
-    fetchFriends()
+  const handleFriendsChange = useCallback((nextFriends: Friend[]) => {
+    setFriends(nextFriends)
   }, [])
 
   return (
@@ -69,7 +37,7 @@ export default function GuildsPage() {
           />
 
       {/* Friends Section */}
-      <FriendsComponent />
+      <FriendsComponent onFriendsChange={handleFriendsChange} />
 
       {/* Activity Sections */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6">

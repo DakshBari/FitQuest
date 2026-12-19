@@ -49,7 +49,11 @@ interface SearchResult {
   isOnline: boolean
 }
 
-export default function FriendsComponent() {
+interface FriendsComponentProps {
+  onFriendsChange?: (friends: Friend[]) => void
+}
+
+export default function FriendsComponent({ onFriendsChange }: FriendsComponentProps = {}) {
   const [friends, setFriends] = useState<Friend[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [loading, setLoading] = useState(true)
@@ -80,7 +84,6 @@ export default function FriendsComponent() {
   // Fetch Friends on Mount
   useEffect(() => {
     fetchFriends()
-    updateStatus(true)
   }, [])
 
   const fetchFriendRequests = async () => {
@@ -164,7 +167,11 @@ export default function FriendsComponent() {
       }
 
       toast.success(`${friendToDelete.name} removed from friends`)
-      setFriends(prev => prev.filter(f => f.id !== friendToDelete.id))
+      setFriends(prev => {
+        const next = prev.filter(f => f.id !== friendToDelete.id)
+        onFriendsChange?.(next)
+        return next
+      })
       setIsDeleteModalOpen(false)
       setFriendToDelete(null)
       
@@ -208,6 +215,7 @@ export default function FriendsComponent() {
           lastActive: f.lastActive
         }))
         setFriends(mappedFriends)
+        onFriendsChange?.(mappedFriends)
       }
     } catch (error: any) {
       console.error("Fetch Friends Error:", error.message);

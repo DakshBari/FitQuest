@@ -36,21 +36,49 @@ import { useAuth } from "@/contexts/AuthContext"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 
-// ─── Animated Counter Hook ───────────────────────────────────────────────────
-function useAnimatedCounter(target: number, duration = 1200) {
-  const [current, setCurrent] = useState(0)
+// ─── Isolated Animated Number (avoids full-page re-renders) ──────────────────
+function AnimatedNumber({
+  value,
+  duration = 600,
+  decimals = 0,
+}: {
+  value: number
+  duration?: number
+  decimals?: number
+}) {
+  const [display, setDisplay] = useState(value)
+  const prevRef = useRef(0)
+
   useEffect(() => {
-    if (target === 0) { setCurrent(0); return }
-    let start = 0
-    const step = target / (duration / 16)
-    const timer = setInterval(() => {
-      start += step
-      if (start >= target) { setCurrent(target); clearInterval(timer) }
-      else setCurrent(Math.floor(start))
-    }, 16)
-    return () => clearInterval(timer)
-  }, [target, duration])
-  return current
+    const startVal = prevRef.current
+    const diff = value - startVal
+    if (diff === 0) {
+      setDisplay(value)
+      return
+    }
+    let rafId = 0
+    const startTime = performance.now()
+    const tick = (now: number) => {
+      const elapsed = now - startTime
+      const progress = Math.min(elapsed / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3)
+      const next = startVal + diff * eased
+      setDisplay(next)
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick)
+      } else {
+        prevRef.current = value
+        setDisplay(value)
+      }
+    }
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [value, duration])
+
+  if (decimals > 0) {
+    return <>{display.toFixed(decimals)}</>
+  }
+  return <>{Math.round(display)}</>
 }
 
 // ─── SVG Radial Progress ─────────────────────────────────────────────────────
@@ -155,8 +183,7 @@ export default function DashboardPage() {
   const { user, isAuthenticated } = useAuth()
   const router = useRouter()
 
-  const [isLoading, setIsLoading] = useState(false)
-  const [userName, setUserName] = useState("Athlete")
+  const [userName, setUserName] = useState(() => user?.username || user?.email?.split("@")[0] || "Athlete")
   const [greeting, setGreeting] = useState("Good Morning")
   const [dateStr, setDateStr] = useState("")
   const [hydrateGlasses, setHydrateGlasses] = useState(4)    // local state - up to 8 glasses
@@ -197,6 +224,13 @@ export default function DashboardPage() {
     return () => clearInterval(id)
   }, [])
 
+  // Sync userName from AuthContext without an extra /api/users/profile fetch
+  useEffect(() => {
+    if (user?.username || user?.email) {
+      setUserName(user.username || user.email?.split("@")[0] || "Athlete")
+    }
+  }, [user?.username, user?.email])
+
   useEffect(() => {
     if (isAuthenticated) fetchDashboardData()
   }, [isAuthenticated])
@@ -204,65 +238,55 @@ export default function DashboardPage() {
   const fetchDashboardData = async () => {
     if (isFetchingRef.current) return
     isFetchingRef.current = true
-    setIsLoading(true)
     try {
-      try {
-        const p = await api.call("/api/users/profile")
-        if (p?.user) setUserName(p.user.username || p.user.email?.split("@")[0] || "Athlete")
-      } catch {}
-      try {
-        const k = await api.meals.getDaily()
-        if (k) setNutritionStats({ calories: { current: k.totalCalories||0, target: k.targetCalories||2200 }, macros: { protein: k.totalProtein||0, carbs: k.totalCarbs||0, fats: k.totalFats||0 } })
-      } catch {}
-      try {
-        let wd: any
-        if (api.workouts?.get) wd = await api.workouts.get({ limit: 5 })
-        else wd = await api.call("/api/workouts?limit=5")
-        if (wd?.workouts) {
-          const sorted = [...wd.workouts].sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
-          setWorkoutStats({ recentWorkouts: sorted.slice(0, 3), totalWorkouts: wd.workouts.length })
-        }
-      } catch {}
-      try {
-        const s = await api.call("/api/world-map/sessions")
-        if (s?.sessions) setMapStats({ territories: s.capturedAreas?.features?.length||0, totalDistance: s.sessions.reduce((acc: number, x: any)=>acc+(x.distance||0),0) })
-      } catch {}
-      try {
-        const f = await api.call("/api/guilds/friends")
-        if (f?.friends) setSocialStats({ totalFriends: f.friends.length, onlineFriends: f.friends.filter((x: any)=>x.online).length })
-      } catch {}
+      const workoutsPromise = api.workouts?.get
+        ? api.workouts.get({ limit: 5 })
+        : api.call("/api/workouts?limit=5")
+
+      const [mealsRes, workoutsRes, mapRes, friendsRes] = await Promise.allSettled([
+        api.meals.getDaily(),
+        workoutsPromise,
+        api.call("/api/world-map/sessions"),
+        api.call("/api/guilds/friends"),
+      ])
+
+      if (mealsRes.status === "fulfilled" && mealsRes.value) {
+        const k = mealsRes.value
+        setNutritionStats({
+          calories: { current: k.totalCalories || 0, target: k.targetCalories || 2200 },
+          macros: { protein: k.totalProtein || 0, carbs: k.totalCarbs || 0, fats: k.totalFats || 0 },
+        })
+      }
+
+      if (workoutsRes.status === "fulfilled" && workoutsRes.value?.workouts) {
+        const wd = workoutsRes.value
+        const sorted = [...wd.workouts].sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        setWorkoutStats({ recentWorkouts: sorted.slice(0, 3), totalWorkouts: wd.workouts.length })
+      }
+
+      if (mapRes.status === "fulfilled" && mapRes.value?.sessions) {
+        const s = mapRes.value
+        setMapStats({
+          territories: s.capturedAreas?.features?.length || 0,
+          totalDistance: s.sessions.reduce((acc: number, x: any) => acc + (x.distance || 0), 0),
+        })
+      }
+
+      if (friendsRes.status === "fulfilled" && friendsRes.value?.friends) {
+        const f = friendsRes.value
+        setSocialStats({
+          totalFriends: f.friends.length,
+          onlineFriends: f.friends.filter((x: any) => x.online).length,
+        })
+      }
     } finally {
-      setIsLoading(false)
       isFetchingRef.current = false
     }
   }
 
-  // Animated nutrient values
-  const animCal = useAnimatedCounter(nutritionStats.calories.current)
-  const animProtein = useAnimatedCounter(nutritionStats.macros.protein)
-  const animCarbs = useAnimatedCounter(nutritionStats.macros.carbs)
-  const animFats = useAnimatedCounter(nutritionStats.macros.fats)
-  const animWorkouts = useAnimatedCounter(workoutStats.totalWorkouts)
-  const animFriends = useAnimatedCounter(socialStats.totalFriends)
-  const animOnline = useAnimatedCounter(socialStats.onlineFriends)
-  const animDist = useAnimatedCounter(Math.round(mapStats.totalDistance * 10))
   const calPct = Math.round((nutritionStats.calories.current / (nutritionStats.calories.target || 2200)) * 100)
 
   const macroTargets = { protein: Math.round(nutritionStats.calories.target * 0.27), carbs: Math.round(nutritionStats.calories.target * 0.40), fats: Math.round(nutritionStats.calories.target * 0.25) }
-
-  if (isLoading) {
-    return (
-      <ProtectedLayout>
-        <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
-          <div className="relative">
-            <div className="w-16 h-16 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin" />
-            <Zap className="absolute inset-0 m-auto h-6 w-6 text-emerald-500" />
-          </div>
-          <p className="text-muted-foreground text-sm font-medium tracking-wider animate-pulse">Loading Command Center…</p>
-        </div>
-      </ProtectedLayout>
-    )
-  }
 
   return (
     <ProtectedLayout>
@@ -275,7 +299,7 @@ export default function DashboardPage() {
           {/* ════════════════════════════════════════
               HERO HEADER
           ════════════════════════════════════════ */}
-          <div className="relative overflow-hidden rounded-3xl border border-border/50 bg-card/60 backdrop-blur-xl p-6 md:p-8 shadow-xl shadow-black/5">
+          <div className="relative overflow-hidden rounded-3xl border border-border/50 bg-card/95 p-6 md:p-8 shadow-xl shadow-black/5">
             {/* Gradient blobs */}
             <div className="absolute -top-12 -right-12 w-64 h-64 rounded-full bg-gradient-to-br from-emerald-500/15 to-teal-400/5 blur-3xl pointer-events-none" />
             <div className="absolute -bottom-8 -left-8 w-48 h-48 rounded-full bg-gradient-to-tr from-violet-500/10 to-purple-400/5 blur-3xl pointer-events-none" />
@@ -315,7 +339,7 @@ export default function DashboardPage() {
                 {/* Workouts badge */}
                 <div className="px-4 py-2.5 rounded-2xl bg-red-500/10 border border-red-500/20 text-sm font-bold text-red-600 dark:text-red-400 flex items-center gap-2">
                   <Dumbbell className="h-3.5 w-3.5" />
-                  {animWorkouts} Workouts
+                  <AnimatedNumber value={workoutStats.totalWorkouts} /> Workouts
                 </div>
               </div>
             </div>
@@ -329,7 +353,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
 
             {/* ── 1. NUTRITION ── */}
-            <Card className="min-h-[360px] bg-card/70 backdrop-blur-xl border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-emerald-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
+            <Card className="min-h-[360px] bg-card/95 border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-emerald-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-40 h-40 rounded-full bg-gradient-to-br from-emerald-500/20 to-teal-400/5 blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
 
               {/* Header */}
@@ -352,7 +376,7 @@ export default function DashboardPage() {
                   color="#10b981"
                   bg="rgba(16,185,129,0.12)"
                 >
-                  <span className="text-lg font-black text-emerald-500 leading-none tabular-nums">{animCal}</span>
+                  <span className="text-lg font-black text-emerald-500 leading-none tabular-nums"><AnimatedNumber value={nutritionStats.calories.current} /></span>
                   <span className="text-[10px] text-muted-foreground mt-0.5">kcal</span>
                 </RadialProgress>
                 <div className="flex-1 space-y-1">
@@ -368,14 +392,14 @@ export default function DashboardPage() {
               {/* Macros */}
               <div className="space-y-3 flex-1 relative">
                 {[
-                  { label: "Protein", current: animProtein, target: macroTargets.protein, color: "#ef4444" },
-                  { label: "Carbs",   current: animCarbs,   target: macroTargets.carbs,   color: "#06b6d4" },
-                  { label: "Fats",    current: animFats,    target: macroTargets.fats,     color: "#f59e0b" },
+                  { label: "Protein", current: nutritionStats.macros.protein, target: macroTargets.protein, color: "#ef4444" },
+                  { label: "Carbs",   current: nutritionStats.macros.carbs,   target: macroTargets.carbs,   color: "#06b6d4" },
+                  { label: "Fats",    current: nutritionStats.macros.fats,    target: macroTargets.fats,     color: "#f59e0b" },
                 ].map((m) => (
                   <div key={m.label} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground font-medium">{m.label}</span>
-                      <span className="font-bold tabular-nums" style={{ color: m.color }}>{m.current}g <span className="text-muted-foreground font-normal">/ {m.target}g</span></span>
+                      <span className="font-bold tabular-nums" style={{ color: m.color }}><AnimatedNumber value={m.current} />g <span className="text-muted-foreground font-normal">/ {m.target}g</span></span>
                     </div>
                     <ThinBar value={m.current} max={m.target} color={m.color} />
                   </div>
@@ -393,7 +417,7 @@ export default function DashboardPage() {
             </Card>
 
             {/* ── 2. TRAINING CARD ── */}
-            <Card className="min-h-[360px] bg-card/70 backdrop-blur-xl border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-red-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
+            <Card className="min-h-[360px] bg-card/95 border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-red-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-36 h-36 rounded-full bg-gradient-to-br from-red-500/20 to-orange-400/5 blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
 
               <div className="flex items-center justify-between relative">
@@ -404,7 +428,7 @@ export default function DashboardPage() {
                   <span className="font-semibold text-foreground text-sm">Training</span>
                 </div>
                 <div className="px-2.5 py-1 rounded-lg bg-red-500/10 border border-red-500/20 text-xs font-bold text-red-500 tabular-nums">
-                  {animWorkouts} total
+                  <AnimatedNumber value={workoutStats.totalWorkouts} /> total
                 </div>
               </div>
 
@@ -450,7 +474,7 @@ export default function DashboardPage() {
             </Card>
 
             {/* ── 3. WORLD MAP ── */}
-            <Card className="min-h-[360px] bg-card/70 backdrop-blur-xl border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-blue-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
+            <Card className="min-h-[360px] bg-card/95 border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-blue-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-36 h-36 rounded-full bg-gradient-to-br from-blue-500/20 to-cyan-400/5 blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
 
               <div className="flex items-center justify-between relative">
@@ -469,7 +493,7 @@ export default function DashboardPage() {
                   <span className="text-[11px] text-muted-foreground mt-1 uppercase tracking-wide">Zones</span>
                 </div>
                 <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-cyan-500/8 border border-cyan-500/15">
-                  <span className="text-3xl font-black text-cyan-500 tabular-nums leading-none">{(animDist / 10).toFixed(1)}</span>
+                  <span className="text-3xl font-black text-cyan-500 tabular-nums leading-none"><AnimatedNumber value={mapStats.totalDistance} decimals={1} /></span>
                   <span className="text-[11px] text-muted-foreground mt-1 uppercase tracking-wide">km</span>
                 </div>
               </div>
@@ -478,9 +502,9 @@ export default function DashboardPage() {
               <div className="space-y-1.5 relative">
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">Distance this month</span>
-                  <span className="font-bold text-blue-500 tabular-nums">{(animDist / 10).toFixed(1)} km</span>
+                  <span className="font-bold text-blue-500 tabular-nums"><AnimatedNumber value={mapStats.totalDistance} decimals={1} /> km</span>
                 </div>
-                <ThinBar value={animDist} max={Math.max(animDist + 50, 100)} color="#3b82f6" />
+                <ThinBar value={Math.round(mapStats.totalDistance * 10)} max={Math.max(Math.round(mapStats.totalDistance * 10) + 50, 100)} color="#3b82f6" />
               </div>
 
               <Button className="w-full h-9 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white border-0 text-xs font-semibold shadow-lg shadow-blue-500/20 relative gap-2 mt-auto" onClick={() => router.push("/world-map")}>
@@ -491,7 +515,7 @@ export default function DashboardPage() {
             </Card>
 
             {/* ── 4. SANCTUARY ── */}
-            <Card className="min-h-[360px] bg-card/70 backdrop-blur-xl border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-violet-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
+            <Card className="min-h-[360px] bg-card/95 border-border/50 rounded-3xl p-5 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-violet-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
               <div className="absolute top-0 right-0 w-36 h-36 rounded-full bg-gradient-to-br from-violet-500/20 to-purple-400/5 blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
 
               <div className="flex items-center justify-between relative">
@@ -531,7 +555,7 @@ export default function DashboardPage() {
             </Card>
 
             {/* ── 5. HYDRATION (2 cols) ── */}
-            <Card className="sm:col-span-2 lg:col-span-2 bg-card/70 backdrop-blur-xl border-border/50 rounded-3xl p-6 flex flex-col sm:flex-row gap-6 shadow-lg shadow-black/5 hover:shadow-cyan-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
+            <Card className="sm:col-span-2 lg:col-span-2 bg-card/95 border-border/50 rounded-3xl p-6 flex flex-col sm:flex-row gap-6 shadow-lg shadow-black/5 hover:shadow-cyan-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
               <div className="absolute -bottom-10 -right-10 w-40 h-40 rounded-full bg-gradient-to-br from-cyan-500/15 to-blue-400/5 blur-3xl pointer-events-none group-hover:scale-125 transition-transform duration-700" />
 
               <div className="flex-1 relative">
@@ -577,7 +601,7 @@ export default function DashboardPage() {
             </Card>
 
             {/* ── 6. COMMUNITY (2 cols) ── */}
-            <Card className="sm:col-span-2 lg:col-span-2 bg-card/70 backdrop-blur-xl border-border/50 rounded-3xl p-6 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-teal-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
+            <Card className="sm:col-span-2 lg:col-span-2 bg-card/95 border-border/50 rounded-3xl p-6 flex flex-col gap-4 shadow-lg shadow-black/5 hover:shadow-teal-500/10 hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden group">
               <div className="absolute -bottom-10 left-0 w-40 h-40 rounded-full bg-gradient-to-tr from-teal-500/15 to-emerald-400/5 blur-3xl pointer-events-none" />
 
               <div className="flex items-center justify-between relative">
@@ -598,7 +622,7 @@ export default function DashboardPage() {
                     <Users className="h-5 w-5 text-teal-500" />
                   </div>
                   <div>
-                    <p className="text-2xl font-black text-teal-500 tabular-nums leading-none">{animFriends}</p>
+                    <p className="text-2xl font-black text-teal-500 tabular-nums leading-none"><AnimatedNumber value={socialStats.totalFriends} /></p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Friends</p>
                   </div>
                 </div>
@@ -607,7 +631,7 @@ export default function DashboardPage() {
                     <PulseDot color="#10b981" />
                   </div>
                   <div>
-                    <p className="text-2xl font-black text-emerald-500 tabular-nums leading-none">{animOnline}</p>
+                    <p className="text-2xl font-black text-emerald-500 tabular-nums leading-none"><AnimatedNumber value={socialStats.onlineFriends} /></p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">Online Now</p>
                   </div>
                 </div>
@@ -615,7 +639,7 @@ export default function DashboardPage() {
             </Card>
 
             {/* ── 7. QUICK ACTIONS (spans 4 cols) ── */}
-            <Card className="sm:col-span-2 lg:col-span-4 bg-card/70 backdrop-blur-xl border-border/50 rounded-3xl p-6 shadow-lg shadow-black/5 relative overflow-hidden">
+            <Card className="sm:col-span-2 lg:col-span-4 bg-card/95 border-border/50 rounded-3xl p-6 shadow-lg shadow-black/5 relative overflow-hidden">
               <div className="flex items-center gap-2 mb-5">
                 <div className="p-2 rounded-xl bg-foreground/8">
                   <Zap className="h-4 w-4 text-foreground/60" />
@@ -655,7 +679,7 @@ export default function DashboardPage() {
             </Card>
 
             {/* ── 8. AI COACH CTA ── */}
-            <Card className="sm:col-span-2 lg:col-span-4 relative overflow-hidden rounded-3xl border border-violet-500/20 shadow-lg shadow-violet-500/10 hover:shadow-violet-500/20 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer group bg-card/70 backdrop-blur-xl" onClick={() => router.push("/ai-coach")}>
+            <Card className="sm:col-span-2 lg:col-span-4 relative overflow-hidden rounded-3xl border border-violet-500/20 shadow-lg shadow-violet-500/10 hover:shadow-violet-500/20 hover:-translate-y-0.5 transition-all duration-300 cursor-pointer group bg-card/95" onClick={() => router.push("/ai-coach")}>
               <div className="absolute inset-0 bg-gradient-to-r from-violet-500/5 via-purple-500/5 to-pink-500/5 group-hover:from-violet-500/10 group-hover:via-purple-500/10 group-hover:to-pink-500/10 transition-all duration-500" />
               <div className="absolute -right-8 -top-8 w-48 h-48 rounded-full bg-gradient-to-br from-violet-500/20 to-purple-500/10 blur-3xl group-hover:scale-125 transition-transform duration-700 pointer-events-none" />
               

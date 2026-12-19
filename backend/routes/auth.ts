@@ -4,8 +4,7 @@ import { body, validationResult } from 'express-validator';
 import { OAuth2Client } from 'google-auth-library';
 import User from '../models/User';
 import { AppError } from '../middleware/errorHandler';
-import { protect } from '../middleware/auth';
-import { AuthRequest } from '../middleware/auth';
+import { protect, invalidateUserCache, AuthRequest } from '../middleware/auth';
 
 const router = express.Router();
 
@@ -128,6 +127,15 @@ const verifyGoogleCredential = async (
 
   throw new AppError('No Google credential, access token, or code provided', 400);
 };
+
+// @route   GET /api/auth/google-config
+// @desc    Expose public Google OAuth client ID to client button lazily
+// @access  Public
+router.get('/google-config', (_req: Request, res: Response) => {
+  res.json({
+    clientId: process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
+  });
+});
 
 // @route   POST /api/auth/signup
 // @desc    Register a new user
@@ -441,6 +449,7 @@ router.post('/logout', protect, async (req: AuthRequest, res: Response, next: Ne
       isOnline: false,
       lastSeen: new Date()
     });
+    invalidateUserCache(req.user._id);
     res.json({ status: 'success', message: 'Logged out successfully' });
   } catch (error: any) {
     next(error);
@@ -448,20 +457,21 @@ router.post('/logout', protect, async (req: AuthRequest, res: Response, next: Ne
 });
 
 // @route   GET /api/auth/me
-// @desc    Get current user (also refreshes lastSeen / online status)
+// @desc    Get current user (also refreshes lastSeen / online status in background)
 // @access  Private
 router.get('/me', protect, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    // Refresh online status on each /me call (acts as heartbeat)
-    const user = await User.findByIdAndUpdate(
-      req.user._id,
-      { isOnline: true, lastSeen: new Date() },
-      { new: true }
-    );
+    const user = req.user;
 
     if (!user) {
       return next(new AppError('User not found', 404));
     }
+
+    // Refresh online status in background without adding an Atlas round-trip to /me
+    void User.updateOne(
+      { _id: user._id },
+      { isOnline: true, lastSeen: new Date() }
+    ).catch(() => {});
 
     res.json({
       status: 'success',

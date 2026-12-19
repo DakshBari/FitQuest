@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "build": "next build",
-    "dev": "next dev",
-    "lint": "eslint .",
-    "start": "next start",
+    "dev": "next dev -p 3000 -H 0.0.0.0",
+    "lint": "tsc --noEmit",
+    "start": "next start -p 3000 -H 0.0.0.0",
     "motion-tracking": "cd ../motion-tracking && python server.py",
     "dev:full": "concurrently \"npm run dev\" \"npm run motion-tracking\"",
     "test:motion": "cd ../motion-tracking && python test_service.py"
@@ -43,7 +43,6 @@
     "@react-oauth/google": "^0.13.5",
     "@turf/turf": "^7.4.0",
     "@types/leaflet": "^1.9.21",
-    "@vercel/analytics": "1.3.1",
     "autoprefixer": "^10.4.20",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

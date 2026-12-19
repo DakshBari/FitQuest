@@ -23,9 +23,9 @@ export const getDailySummary = async (req: AuthRequest, res: Response) => {
     const meals = await Meal.find({
       userId: req.user._id,
       date: { $gte: start, $lte: end }
-    });
+    }).lean();
 
-    const user = await User.findById(req.user._id);
+    const user = req.user;
 
     // Calculate Totals
     const summary = {
@@ -83,10 +83,9 @@ export const getWeeklySummary = async (req: AuthRequest, res: Response) => {
     const meals = await Meal.find({
       userId: req.user._id,
       date: { $gte: startDate, $lte: endDate }
-    }).sort({ date: 1 });
+    }).sort({ date: 1 }).lean();
 
-    const user = await User.findById(req.user._id);
-    const goals = user?.goals || { calories: 2000 };
+    const goals = req.user?.goals || { calories: 2000 };
 
     // Group by Date using user's timezone
     const grouped = meals.reduce((acc: any, meal) => {
@@ -152,10 +151,9 @@ export const getWeeklyDetailed = async (req: AuthRequest, res: Response) => {
     const meals = await Meal.find({
       userId: req.user._id,
       date: { $gte: startDate, $lte: endDate }
-    }).sort({ date: 1 });
+    }).sort({ date: 1 }).lean();
 
-    const user = await User.findById(req.user._id);
-    const goals = user?.goals || { calories: 2000, protein: 150, carbs: 200, fats: 65 };
+    const goals = req.user?.goals || { calories: 2000, protein: 150, carbs: 200, fats: 65 };
 
     // Group meals by date
     const dailyMeals: any = {};
@@ -308,7 +306,7 @@ export const getFavorites = async (req: AuthRequest, res: Response) => {
     const favorites = await Meal.find({
       userId: req.user._id,
       isFavorite: true
-    }).sort({ updatedAt: -1 });
+    }).sort({ updatedAt: -1 }).lean();
 
     res.json({ status: 'success', favorites });
   } catch (error) {
@@ -378,14 +376,16 @@ export const getMealHistory = async (req: AuthRequest, res: Response) => {
     const page = parseInt(req.query.page as string) || 1;
     const skip = (page - 1) * limit;
 
-    const meals = await Meal.find({
-      userId: req.user._id
-    })
-    .sort({ date: -1, createdAt: -1 })
-    .skip(skip)
-    .limit(limit);
-
-    const totalMeals = await Meal.countDocuments({ userId: req.user._id });
+    const [meals, totalMeals] = await Promise.all([
+      Meal.find({
+        userId: req.user._id
+      })
+        .sort({ date: -1, createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Meal.countDocuments({ userId: req.user._id }),
+    ]);
 
     res.json({
       status: 'success',
@@ -480,7 +480,7 @@ export const getAISuggestions = async (req: AuthRequest, res: Response) => {
     const { type } = req.query; // 'today', 'weekly', or 'overall'
     const { mealAIService } = await import('../services/mealAIService');
     
-    const user = await User.findById(req.user._id);
+    const user = req.user;
     if (!user) {
       return res.status(404).json({ status: 'error', message: 'User not found' });
     }

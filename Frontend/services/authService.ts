@@ -79,7 +79,9 @@ export const getCurrentUser = async (token: string): Promise<AuthResponse['user'
 
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    throw new Error(data.message || 'Failed to fetch user profile');
+    const err: any = new Error(data.message || 'Failed to fetch user profile');
+    err.status = response.status;
+    throw err;
   }
 
   const data = await response.json();

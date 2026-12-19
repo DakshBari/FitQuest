@@ -39,7 +39,7 @@ function beaconOffline() {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [token, setToken] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(false)
 
   const purgeAuthStorage = () => {
     localStorage.removeItem('token')
@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     document.cookie = 'token=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;'
   }
 
-  // ── Init and validate session from backend ─────────────
+  // ── Optimistic restore + background verification ───────
   useEffect(() => {
     const storedToken = localStorage.getItem('token')
     const storedUserRaw = localStorage.getItem('user')
@@ -56,7 +56,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       purgeAuthStorage()
       setToken(null)
       setUser(null)
-      setIsLoading(false)
       return
     }
 
@@ -64,42 +63,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const parsedUser = JSON.parse(storedUserRaw)
 
       if (parsedUser.email === 'user@fitquest.com' || !parsedUser.id) {
-        console.warn('Mock/invalid user detected — clearing storage')
         purgeAuthStorage()
         setToken(null)
         setUser(null)
-        setIsLoading(false)
         return
       }
 
-      // Optimistically restore session so UI doesn't flash
+      // Restore session immediately so protected routes never block on /api/auth/me
       setToken(storedToken)
       setUser(parsedUser)
 
-      // Actively verify token with the backend /api/auth/me
+      // Verify token with backend in the background
       getCurrentUser(storedToken)
         .then((freshUser) => {
           setToken(storedToken)
           setUser(freshUser)
           localStorage.setItem('user', JSON.stringify(freshUser))
-          updateStatus(true)
-          console.log('Session verified and active for:', freshUser.username)
         })
-        .catch((err) => {
-          console.warn('Stored token is invalid/expired on backend — purging zombie session:', err.message)
-          purgeAuthStorage()
-          setToken(null)
-          setUser(null)
-        })
-        .finally(() => {
-          setIsLoading(false)
+        .catch((err: any) => {
+          const status = err?.status
+          if (status === 401 || status === 403 || status === 404) {
+            console.warn('Stored token rejected by backend — clearing session:', status)
+            purgeAuthStorage()
+            setToken(null)
+            setUser(null)
+          }
         })
     } catch (e) {
       console.error('Error parsing stored user:', e)
       purgeAuthStorage()
       setToken(null)
       setUser(null)
-      setIsLoading(false)
     }
   }, [])
 

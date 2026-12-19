@@ -178,17 +178,6 @@ export default function SettingsPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="h-[calc(100vh-4rem)] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-2">
-          <Loader2 className="h-8 w-8 text-[#7F22FE] animate-spin" />
-          <p className="text-sm text-muted-foreground">Loading your settings...</p>
-        </div>
-      </div>
-    )
-  }
-
   return (
     <ProtectedLayout>
       <div className="min-h-screen flex flex-col bg-background">
@@ -199,6 +188,15 @@ export default function SettingsPage() {
             subtitle="Configure your FitQuest experience and physical targets"
           />
 
+        {loading ? (
+          <div className="flex-1 flex items-center justify-center py-20">
+            <div className="flex flex-col items-center gap-2">
+              <Loader2 className="h-8 w-8 text-[#7F22FE] animate-spin" />
+              <p className="text-sm text-muted-foreground">Loading your settings...</p>
+            </div>
+          </div>
+        ) : (
+        <>
         <form onSubmit={handleSaveProfile} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Column - Main Details */}
@@ -572,6 +570,8 @@ export default function SettingsPage() {
             </Card>
           </div>
         </div>
+        </>
+        )}
       </div>
      </div>
     </ProtectedLayout>

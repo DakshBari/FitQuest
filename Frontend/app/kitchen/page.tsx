@@ -5,16 +5,19 @@ import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Edit2, Plus, RefreshCw, Utensils, History, BarChart3, Sparkles } from "lucide-react"
+import dynamic from "next/dynamic"
 import { FuelGauge } from "@/components/kitchen/FuelGauge"
 import { HydrationTracker } from "@/components/kitchen/HydrationTracker"
 import { MealCard } from "@/components/kitchen/MealCard"
-import { WeeklyMealCard } from "@/components/kitchen/WeeklyMealCard"
 import { FoodSearch } from "@/components/kitchen/FoodSearch"
-import { GoalSettings, GoalType } from "@/components/kitchen/GoalSettings"
-import { AddMealModal } from "@/components/kitchen/AddMealModal"
-import { MealHistory } from "@/components/kitchen/MealHistory"
-import { MealAnalytics } from "@/components/kitchen/MealAnalytics"
-import { AISuggestions } from "@/components/kitchen/AISuggestions"
+import type { GoalType } from "@/components/kitchen/GoalSettings"
+
+const WeeklyMealCard = dynamic(() => import("@/components/kitchen/WeeklyMealCard").then(m => m.WeeklyMealCard), { ssr: false })
+const GoalSettings = dynamic(() => import("@/components/kitchen/GoalSettings").then(m => m.GoalSettings), { ssr: false })
+const AddMealModal = dynamic(() => import("@/components/kitchen/AddMealModal").then(m => m.AddMealModal), { ssr: false })
+const MealHistory = dynamic(() => import("@/components/kitchen/MealHistory").then(m => m.MealHistory), { ssr: false })
+const MealAnalytics = dynamic(() => import("@/components/kitchen/MealAnalytics").then(m => m.MealAnalytics), { ssr: false })
+const AISuggestions = dynamic(() => import("@/components/kitchen/AISuggestions").then(m => m.AISuggestions), { ssr: false })
 import { useApi } from "@/hooks/useApi"
 import { getCurrentTime } from "@/lib/timeUtils"
 import { getThemeClasses } from "@/lib/pageThemes"

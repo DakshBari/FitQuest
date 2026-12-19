@@ -4,7 +4,7 @@ import Workout from '../models/Workout';
 import User from '../models/User';
 import Friendship from '../models/Friendship';
 import { AppError } from '../middleware/errorHandler';
-import { protect, AuthRequest } from '../middleware/auth';
+import { protect, invalidateUserCache, AuthRequest } from '../middleware/auth';
 
 const router = express.Router();
 
@@ -47,6 +47,7 @@ router.post(
       await User.findByIdAndUpdate(req.user._id, {
         $inc: { xp: xpGained }
       });
+      invalidateUserCache(req.user._id);
 
       res.status(201).json({
         status: 'success',
@@ -74,12 +75,14 @@ router.get('/', async (req: AuthRequest, res, next) => {
       if (endDate) query.date.$lte = new Date(endDate as string);
     }
 
-    const workouts = await Workout.find(query)
-      .sort({ date: -1 })
-      .limit(Number(limit) * 1)
-      .skip((Number(page) - 1) * Number(limit));
-
-    const total = await Workout.countDocuments(query);
+    const [workouts, total] = await Promise.all([
+      Workout.find(query)
+        .sort({ date: -1 })
+        .limit(Number(limit) * 1)
+        .skip((Number(page) - 1) * Number(limit))
+        .lean(),
+      Workout.countDocuments(query),
+    ]);
 
     res.json({
       status: 'success',
@@ -102,7 +105,7 @@ router.get('/ai-suggestions', async (req: AuthRequest, res, next) => {
     const { type } = req.query;
     const { mealAIService } = await import('../services/mealAIService');
     
-    const user = await User.findById(req.user._id);
+    const user = req.user;
     if (!user) {
       return res.status(404).json({ status: 'error', message: 'User not found' });
     }
@@ -676,7 +679,7 @@ router.get('/analytics/stats', async (req: AuthRequest, res, next) => {
       if (endDate) query.date.$lte = new Date(endDate as string);
     }
 
-    const workouts = await Workout.find(query);
+    const workouts = await Workout.find(query).lean();
 
     const stats = {
       totalWorkouts: workouts.length,

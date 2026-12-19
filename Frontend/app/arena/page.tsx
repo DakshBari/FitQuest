@@ -5,13 +5,16 @@ import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Target, Dumbbell, History, BarChart3, User, Sparkles } from "lucide-react"
+import dynamic from "next/dynamic"
 import { WorkoutForm } from "@/components/arena/WorkoutForm"
-import { LearnGameMode } from "@/components/arena/LearnGameMode"
-import { HistoryTab } from "@/components/arena/HistoryTab"
-import { AnalyticsTab } from "@/components/arena/AnalyticsTab"
-import { ProfileSettings, BodyType, WorkoutSplit } from "@/components/arena/ProfileSettings"
-import { AISuggestions } from "@/components/arena/AISuggestions"
+import type { BodyType, WorkoutSplit } from "@/components/arena/ProfileSettings"
 import { ProtectedLayout } from "@/components/layouts/ProtectedLayout"
+
+const LearnGameMode = dynamic(() => import("@/components/arena/LearnGameMode").then(m => m.LearnGameMode), { ssr: false })
+const HistoryTab = dynamic(() => import("@/components/arena/HistoryTab").then(m => m.HistoryTab), { ssr: false })
+const AnalyticsTab = dynamic(() => import("@/components/arena/AnalyticsTab").then(m => m.AnalyticsTab), { ssr: false })
+const ProfileSettings = dynamic(() => import("@/components/arena/ProfileSettings").then(m => m.ProfileSettings), { ssr: false })
+const AISuggestions = dynamic(() => import("@/components/arena/AISuggestions").then(m => m.AISuggestions), { ssr: false })
 import { getThemeClasses } from "@/lib/pageThemes"
 import { cn } from "@/lib/utils"
 import { PageHeader, ThemedButton } from "@/components/page-header"

@@ -4,11 +4,14 @@ export const getApiUrl = (): string => {
     return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '');
   }
 
-  // If running in browser on Render, automatically route to the production Render backend
-  if (typeof window !== 'undefined' && window.location.hostname.includes('onrender.com')) {
-    return 'https://fitquest-backend-zwvc.onrender.com';
+  // In the browser, use same-origin relative /api/* routed by the unified server
+  if (typeof window !== 'undefined') {
+    if (window.location.hostname.includes('onrender.com')) {
+      return 'https://fitquest-backend-zwvc.onrender.com';
+    }
+    return '';
   }
 
-  // Default to local development server
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+  // Server-side default
+  return process.env.NEXT_PUBLIC_API_URL || '';
 };

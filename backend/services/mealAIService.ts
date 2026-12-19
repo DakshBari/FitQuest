@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 import Meal from '../models/Meal';
 import User from '../models/User';
 
@@ -43,31 +43,41 @@ interface MealSuggestion {
 }
 
 class MealAIService {
-  public genAI: GoogleGenerativeAI | null;
+  public genAI: GoogleGenAI | null;
   public model: any;
   public visionModel: any;
   public isGeminiAvailable: boolean;
+  private modelName: string;
 
   constructor() {
     const apiKey = process.env.GEMINI_API_KEY;
-    
+    this.modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+
     console.log('Initializing Meal AI Service...');
     console.log('GEMINI_API_KEY exists:', !!apiKey);
-    
+
     if (!apiKey) {
-      console.warn('⚠️  GEMINI_API_KEY not found. Meal AI will not be available.');
+      console.warn('⚠️  GEMINI_API_KEY not found. Meal AI will use fallback responses.');
       this.genAI = null;
       this.model = null;
       this.visionModel = null;
       this.isGeminiAvailable = false;
     } else {
       try {
-        const modelName = process.env.GEMINI_MODEL || 'gemini-1.5-flash';
-        this.genAI = new GoogleGenerativeAI(apiKey);
-        this.model = this.genAI.getGenerativeModel({ model: modelName });
-        this.visionModel = this.genAI.getGenerativeModel({ model: modelName });
+        this.genAI = new GoogleGenAI({ apiKey });
+        const adapter = {
+          generateContent: async (prompt: string) => {
+            const res = await this.genAI!.models.generateContent({
+              model: this.modelName,
+              contents: prompt,
+            });
+            return { response: { text: () => res.text ?? '' } };
+          },
+        };
+        this.model = adapter;
+        this.visionModel = adapter;
         this.isGeminiAvailable = true;
-        console.log(`✅ Meal AI (Gemini) initialized successfully with ${modelName}`);
+        console.log(`✅ Meal AI (Gemini) initialized successfully with ${this.modelName}`);
       } catch (error) {
         console.error('❌ Failed to initialize Meal AI (Gemini):', error);
         this.genAI = null;

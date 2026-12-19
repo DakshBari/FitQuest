@@ -15,10 +15,27 @@ import { toast } from "@/components/ui/sonner"
 
 export default function LoginPage() {
   const router = useRouter()
-  const { login: authLogin, isAuthenticated } = useAuth()
+  const { login: authLogin } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [isSigningIn, setIsSigningIn] = useState(false)
+
+  const getRedirectTarget = () => {
+    if (typeof window === "undefined") return "/dashboard"
+    const params = new URLSearchParams(window.location.search)
+    const redirect = params.get("redirect")
+    return redirect && redirect.startsWith("/") && !redirect.startsWith("//")
+      ? redirect
+      : "/dashboard"
+  }
+
+  // Prefetch dashboard for instant post-login navigation
+  useEffect(() => {
+    router.prefetch("/dashboard")
+    const target = getRedirectTarget()
+    if (target !== "/dashboard") router.prefetch(target)
+  }, [router])
 
   // Handle Google OAuth callback if redirected with query params
   useEffect(() => {
@@ -37,57 +54,48 @@ export default function LoginPage() {
 
     if (token && googleSuccess) {
       setIsLoading(true)
+      setIsSigningIn(true)
       toast.loading("Completing Google login...", { id: "oauth-callback" })
 
+      const target = getRedirectTarget()
       getCurrentUser(token)
         .then((user) => {
           authLogin(token, user)
           toast.success("Welcome back to FitQuest!", { id: "oauth-callback" })
           window.history.replaceState({}, document.title, window.location.pathname)
-          setTimeout(() => {
-            window.location.href = "/dashboard"
-          }, 300)
+          router.replace(target)
         })
         .catch((err) => {
           console.error("Failed to restore Google session:", err)
           toast.error("Google authentication failed to complete", { id: "oauth-callback" })
           setIsLoading(false)
+          setIsSigningIn(false)
         })
     }
-  }, [authLogin])
+  }, [authLogin, router])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-    console.log("1. Login Form Submitted")
+    setIsSigningIn(true)
 
     try {
-      console.log("2. Calling authService...")
+      const target = getRedirectTarget()
       const data = await authServiceLogin(email, password)
-      
-      console.log("3. Auth Service Success. Data:", data)
-      
-      // Save token via Context
       authLogin(data.token, data.user)
-      console.log("4. Context Login Called. Token saved.")
-      
       toast.success("Welcome back to FitQuest!")
-      
-      // Force Redirect
-      setTimeout(() => {
-        window.location.href = '/dashboard'
-      }, 500)
-      
+      router.replace(target)
     } catch (err: any) {
       console.error("!!! LOGIN FAILED !!!", err)
       toast.error(err.message || 'Failed to login')
+      setIsSigningIn(false)
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <PublicRoute>
+    <PublicRoute disableAutoRedirect={isSigningIn}>
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-cyan-900/20 via-transparent to-purple-900/20 pointer-events-none" />
 

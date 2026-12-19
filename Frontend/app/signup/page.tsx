@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -21,6 +21,11 @@ export default function SignupPage() {
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [isSigningUp, setIsSigningUp] = useState(false)
+
+  useEffect(() => {
+    router.prefetch("/dashboard")
+  }, [router])
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -31,21 +36,23 @@ export default function SignupPage() {
     }
 
     setIsLoading(true)
+    setIsSigningUp(true)
 
     try {
       const data = await signup(username, email, password)
       authLogin(data.token, data.user)
       toast.success("Welcome to FitQuest! Your adventure begins now!")
-      router.push('/dashboard')
+      router.replace('/dashboard')
     } catch (err: any) {
       toast.error(err.message || 'Failed to create account')
+      setIsSigningUp(false)
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <PublicRoute>
+    <PublicRoute disableAutoRedirect={isSigningUp}>
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-purple-900/20 via-transparent to-cyan-900/20 pointer-events-none" />
 

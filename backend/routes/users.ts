@@ -2,7 +2,7 @@ import express from 'express';
 import { body, validationResult, query } from 'express-validator';
 import User from '../models/User';
 import { AppError } from '../middleware/errorHandler';
-import { protect, AuthRequest } from '../middleware/auth';
+import { protect, invalidateUserCache, AuthRequest } from '../middleware/auth';
 
 const router = express.Router();
 
@@ -11,7 +11,7 @@ const router = express.Router();
 // @access  Private
 router.get('/profile', protect, async (req: AuthRequest, res, next) => {
   try {
-    const user = await User.findById(req.user._id);
+    const user = req.user;
 
     if (!user) {
       return next(new AppError('User not found', 404));
@@ -75,6 +75,8 @@ router.put(
       if (!user) {
         return next(new AppError('User not found', 404));
       }
+
+      invalidateUserCache(req.user._id);
 
       res.json({
         status: 'success',
@@ -176,6 +178,7 @@ router.put('/status', protect, async (req: AuthRequest, res, next) => {
     }
 
     await User.findByIdAndUpdate(req.user._id, updateData);
+    invalidateUserCache(req.user._id);
 
     res.json({ status: 'success' });
   } catch (error: any) {
@@ -214,6 +217,7 @@ router.put(
 
       user.password = newPassword;
       await user.save();
+      invalidateUserCache(req.user._id);
 
       res.json({
         status: 'success',

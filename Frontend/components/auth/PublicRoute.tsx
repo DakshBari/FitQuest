@@ -1,31 +1,38 @@
 "use client"
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 
 interface PublicRouteProps {
   children: React.ReactNode
   redirectTo?: string
+  disableAutoRedirect?: boolean
 }
 
-export function PublicRoute({ children, redirectTo = '/dashboard' }: PublicRouteProps) {
+export function PublicRoute({
+  children,
+  redirectTo = '/dashboard',
+  disableAutoRedirect = false,
+}: PublicRouteProps) {
   const { isAuthenticated, isLoading } = useAuth()
   const router = useRouter()
   const [isRedirecting, setIsRedirecting] = useState(false)
+  const hasRedirectedRef = useRef(false)
 
   useEffect(() => {
-    // If we are done loading auth, and user IS authenticated, redirect them.
-    if (!isLoading && isAuthenticated && !isRedirecting) {
+    router.prefetch(redirectTo)
+  }, [redirectTo, router])
+
+  useEffect(() => {
+    if (disableAutoRedirect) return
+    if (!isLoading && isAuthenticated && !hasRedirectedRef.current) {
+      hasRedirectedRef.current = true
       setIsRedirecting(true)
-      console.log("PublicRoute: User is authenticated. Redirecting to", redirectTo)
-      
-      // Use replace instead of push to avoid "back button" loops and blank screens
       router.replace(redirectTo)
     }
-  }, [isAuthenticated, isLoading, redirectTo, router, isRedirecting])
+  }, [isAuthenticated, isLoading, redirectTo, router, disableAutoRedirect])
 
-  // 1. Initial Loading State
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -37,7 +44,6 @@ export function PublicRoute({ children, redirectTo = '/dashboard' }: PublicRoute
     )
   }
 
-  // 2. Redirecting State (Prevents "Blank Black Page" by showing text)
   if (isRedirecting) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -46,11 +52,9 @@ export function PublicRoute({ children, redirectTo = '/dashboard' }: PublicRoute
     )
   }
 
-  // 3. If authenticated but not yet caught by effect (unlikely but safe check)
-  if (isAuthenticated) {
+  if (isAuthenticated && !disableAutoRedirect) {
     return null
   }
 
-  // 4. Show Content (Login/Signup Form)
   return <>{children}</>
 }
