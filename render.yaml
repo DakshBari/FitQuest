@@ -5,7 +5,7 @@
 
 services:
   - type: web
-    name: fitquest-frontend
+    name: fitquest
     runtime: static
     rootDir: Frontend
     buildCommand: npm install --include=dev && npm run build:static
@@ -17,7 +17,7 @@ services:
         value: public, max-age=31536000, immutable
     envVars:
       - key: NODE_VERSION
-        value: 20
+        value: 22
       - key: NEXT_PUBLIC_API_URL
         value: https://fitquest-backend-zwvc.onrender.com
       - key: NEXT_PUBLIC_GOOGLE_CLIENT_ID
@@ -35,7 +35,7 @@ services:
 #    healthCheckPath: /health
 #    envVars:
 #      - key: NODE_VERSION
-#        value: 20
+#        value: 22
 #      - key: NODE_ENV
 #        value: production
 #      - key: MONGODB_URI
